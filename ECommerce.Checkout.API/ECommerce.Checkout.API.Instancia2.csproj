@@ -1,20 +1,28 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project>
+
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj\Instancia2\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" />
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <BaseOutputPath>bin\Instancia2\</BaseOutputPath>
+    <AppDesignerFolder>Properties2</AppDesignerFolder>
+    <RunArguments>--urls http://localhost:5057</RunArguments>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MassTransit" Version="9.1.1" />
-    <PackageReference Include="MassTransit.Kafka" Version="9.1.1" />
+    <PackageReference Include="MassTransit" Version="8.5.10" />
+    <PackageReference Include="MassTransit.Kafka" Version="8.5.10" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.6" />
     <PackageReference Include="MongoDB.Driver" Version="3.8.1" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
 
 </Project>

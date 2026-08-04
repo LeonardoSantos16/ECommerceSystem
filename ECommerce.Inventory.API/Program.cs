@@ -24,6 +24,11 @@ builder.Services.AddMassTransit(x =>
 
             k.TopicEndpoint<PaymentApprovedEvent>("payment-approved-topic", "inventory-service-group", e =>
             {
+                e.CreateIfMissing(t =>
+                {
+                    t.NumPartitions = 1;
+                    t.ReplicationFactor = 1;
+                });
                 e.ConfigureConsumer<PaymentApprovedInventoryConsumer>(context);
                 e.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
             });

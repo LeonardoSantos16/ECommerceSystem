@@ -24,6 +24,13 @@ builder.Services.AddMassTransit(x =>
 
             k.TopicEndpoint<PaymentApprovedEvent>("payment-approved-topic", "notification-service-group", e =>
             {
+                // Sem isto o consumer sobe antes do topico existir e o bus inteiro falha
+                // com "Unknown topic or partition" se o Payment ainda nao produziu nada.
+                e.CreateIfMissing(t =>
+                {
+                    t.NumPartitions = 1;
+                    t.ReplicationFactor = 1;
+                });
                 e.ConfigureConsumer<PaymentApprovedNotificationConsumer>(context);
                 e.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
             });

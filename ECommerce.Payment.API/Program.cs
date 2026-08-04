@@ -45,6 +45,11 @@ builder.Services.AddMassTransit(x =>
             k.Host("localhost:9092");
             k.TopicEndpoint<OrderCreatedEvent>("order-created-topic", "payment-service-group", e =>
             {
+                e.CreateIfMissing(t =>
+                {
+                    t.NumPartitions = 1;
+                    t.ReplicationFactor = 1;
+                });
                 e.UseMessageRetry(r =>
                 {
                     r.Exponential(3, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(2));

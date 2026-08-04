@@ -1,6 +1,5 @@
 using ECommerce.Checkout.API.Consurmers;
 using MassTransit;
-using MassTransit.Licensing;
 using MongoDB.Driver;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
@@ -34,6 +33,12 @@ builder.Services.AddMassTransit(x =>
             k.ClientId = $"checkout-{Guid.NewGuid()}";
             k.TopicEndpoint<PaymentApprovedEvent>("payment-approved-topic", "checkout-service-group", e =>
             {
+                // Sem isto o consumer sobe antes do topico existir e o bus inteiro falha
+                e.CreateIfMissing(t =>
+                {
+                    t.NumPartitions = 1;
+                    t.ReplicationFactor = 1;
+                });
                 e.ConfigureConsumer<PaymentApprovedConsumer>(context);
                 e.AutoOffsetReset = Confluent.Kafka.AutoOffsetReset.Earliest;
             });
