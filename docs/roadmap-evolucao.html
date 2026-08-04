@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap de Evolução — ECommerceSystem</title>
+<style>
+:root{
+  --ground:#F7F9F9;
+  --surface:#FFFFFF;
+  --ink:#12232B;
+  --ink-soft:#33474F;
+  --muted:#5E7078;
+  --accent:#0E6E7A;
+  --accent-deep:#0A525B;
+  --accent-soft:#E6F0F1;
+  --signal:#8E5A10;
+  --signal-soft:#FBF2E2;
+  --line:#DBE3E4;
+  --line-strong:#B4C3C6;
+
+  --font-display:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --font-body:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --font-mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono","Courier New",monospace;
+
+  --measure:69ch;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html{-webkit-text-size-adjust:100%}
+
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16.5px;
+  line-height:1.62;
+  text-rendering:optimizeLegibility;
+}
+
+.sheet{
+  max-width:940px;
+  margin:0 auto;
+  padding:56px 40px 80px;
+  background:var(--surface);
+}
+
+/* ---------- capa ---------- */
+
+.cover{
+  border-bottom:2px solid var(--ink);
+  padding-bottom:28px;
+  margin-bottom:44px;
+}
+
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 14px;
+}
+
+h1{
+  font-family:var(--font-display);
+  font-size:37px;
+  line-height:1.12;
+  font-weight:700;
+  letter-spacing:-.021em;
+  text-wrap:balance;
+  margin:0 0 12px;
+  color:var(--ink);
+}
+
+.subtitle{
+  font-size:18px;
+  color:var(--ink-soft);
+  max-width:var(--measure);
+  margin:0 0 24px;
+}
+
+.meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 30px;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  letter-spacing:.03em;
+  color:var(--muted);
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.meta b{color:var(--ink);font-weight:600}
+
+/* ---------- seções ---------- */
+
+section{margin-bottom:46px}
+
+h2{
+  font-family:var(--font-display);
+  font-size:24px;
+  font-weight:680;
+  letter-spacing:-.014em;
+  line-height:1.22;
+  text-wrap:balance;
+  margin:0 0 6px;
+  padding-bottom:9px;
+  border-bottom:1px solid var(--line-strong);
+}
+
+h3{
+  font-family:var(--font-display);
+  font-size:16.5px;
+  font-weight:660;
+  letter-spacing:-.006em;
+  margin:30px 0 8px;
+  color:var(--ink);
+}
+
+h4{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:24px 0 8px;
+}
+
+p{margin:0 0 13px;max-width:var(--measure)}
+.lede{font-size:17.5px;color:var(--ink-soft)}
+
+ul,ol{margin:0 0 14px;padding-left:1.15em;max-width:var(--measure)}
+li{margin-bottom:8px}
+li>ul,li>ol{margin-top:8px;margin-bottom:4px}
+
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+a{color:var(--accent-deep);text-decoration-thickness:1px;text-underline-offset:2px}
+
+code{
+  font-family:var(--font-mono);
+  font-size:.855em;
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+  padding:.1em .26em;
+  border-radius:3px;
+  word-break:break-word;
+}
+
+pre{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  line-height:1.55;
+  background:var(--ink);
+  color:#DCE9EA;
+  padding:16px 18px;
+  border-radius:5px;
+  overflow-x:auto;
+  margin:0 0 16px;
+  white-space:pre;
+}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+
+/* ---------- marcador de núcleo ---------- */
+
+.core{
+  display:inline-block;
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:#FFF;
+  background:var(--signal);
+  padding:.2em .5em .22em;
+  border-radius:3px;
+  vertical-align:.14em;
+  white-space:nowrap;
+}
+h2 .core,h3 .core{margin-left:8px}
+
+/* ---------- callouts ---------- */
+
+.note{
+  border-left:3px solid var(--signal);
+  background:var(--signal-soft);
+  padding:15px 18px 3px;
+  margin:0 0 18px;
+  border-radius:0 4px 4px 0;
+  max-width:var(--measure);
+}
+.note.wide{max-width:none}
+.note p:last-child{margin-bottom:12px}
+.note-label{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--signal);
+  margin:0 0 6px;
+}
+.note table{margin-top:12px;margin-bottom:14px}
+
+.note--accent{border-left-color:var(--accent);background:var(--accent-soft)}
+.note--accent .note-label{color:var(--accent-deep)}
+
+/* ---------- tabelas ---------- */
+
+.scroll{overflow-x:auto;margin:0 0 20px}
+
+table{
+  border-collapse:collapse;
+  width:100%;
+  font-family:var(--font-display);
+  font-size:13px;
+  line-height:1.46;
+}
+
+th{
+  text-align:left;
+  font-weight:650;
+  font-size:10.5px;
+  font-family:var(--font-mono);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1.5px solid var(--line-strong);
+  padding:0 12px 8px 0;
+  vertical-align:bottom;
+}
+th:last-child,td:last-child{padding-right:0}
+
+td{
+  border-bottom:1px solid var(--line);
+  padding:10px 12px 10px 0;
+  vertical-align:top;
+  color:var(--ink-soft);
+}
+td strong{color:var(--ink)}
+tbody tr:last-child td{border-bottom:none}
+
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.phase-code{
+  font-family:var(--font-mono);
+  font-size:12px;
+  font-weight:700;
+  color:var(--accent-deep);
+  white-space:nowrap;
+}
+.phase-name{display:block;font-weight:650;color:var(--ink);margin-top:2px}
+.phase-goal{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+
+.totals{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 32px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--muted);
+  border-top:1px solid var(--line);
+  padding-top:12px;
+  margin:0;
+}
+.totals b{color:var(--ink);font-weight:600}
+
+/* ---------- lista de achados ---------- */
+
+.findings{list-style:none;padding:0;max-width:none;counter-reset:f}
+.findings>li{
+  counter-increment:f;
+  position:relative;
+  padding-left:38px;
+  margin-bottom:16px;
+  max-width:var(--measure);
+}
+.findings>li::before{
+  content:counter(f,decimal-leading-zero);
+  position:absolute;
+  left:0;
+  top:.16em;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--accent);
+  letter-spacing:.02em;
+}
+
+/* ---------- fluxo de execução ---------- */
+
+.flow{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  line-height:1.85;
+  background:var(--accent-soft);
+  border:1px solid #C5DDDF;
+  border-radius:5px;
+  padding:16px 18px;
+  overflow-x:auto;
+  margin:0 0 18px;
+  color:var(--accent-deep);
+  white-space:pre;
+}
+
+/* ---------- rodapé ---------- */
+
+.colophon{
+  border-top:1px solid var(--line-strong);
+  padding-top:16px;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.6;
+}
+
+/* ---------- impressão ---------- */
+
+@page{size:A4;margin:17mm 15mm 19mm}
+
+@media print{
+  html,body{background:#fff}
+  body{font-size:10.4pt;line-height:1.5}
+  .sheet{max-width:none;margin:0;padding:0;background:#fff}
+
+  h1{font-size:24pt}
+  .subtitle{font-size:11.5pt}
+  h2{font-size:14.5pt;break-after:avoid}
+  h3{font-size:11.5pt;break-after:avoid;margin-top:16pt}
+  h4{break-after:avoid}
+  p,li{orphans:3;widows:3}
+
+  section{margin-bottom:20pt;break-inside:auto}
+  section.pagebreak{break-before:page}
+
+  table,pre,.note,.flow,figure{break-inside:avoid}
+  tr{break-inside:avoid}
+  thead{display:table-header-group}
+
+  table{font-size:8.6pt}
+  pre{font-size:8.2pt;background:#F2F5F5;color:#12232B;border:1px solid var(--line)}
+  .flow{font-size:8.4pt}
+
+  a{color:var(--ink);text-decoration:none}
+  .scroll{overflow:visible}
+
+  /* o chip precisa sobreviver a impressão em preto e branco */
+  .core{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    border:1px solid var(--signal);
+  }
+  .note,.flow{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="cover">
+  <p class="eyebrow">Documento de engenharia · Projeto de portfólio</p>
+  <h1>Roadmap de Evolução — ECommerceSystem</h1>
+  <p class="subtitle">Plano de execução para elevar a plataforma de microsserviços de “infraestrutura demonstrada” a “sistema distribuído correto”, no nível esperado de um desenvolvedor pleno.</p>
+  <ul class="meta">
+    <li><b>Autor</b> Leonardo Santos</li>
+    <li><b>Stack</b> .NET 10 · Kafka · MongoDB · Redis · YARP</li>
+    <li><b>Horizonte</b> 27–41 dias de trabalho focado</li>
+    <li><b>Execução</b> manual</li>
+  </ul>
+</header>
+
+<section>
+  <h2>Contexto</h2>
+  <p class="lede">O repositório hoje demonstra bem <strong>infraestrutura</strong> de microsserviços: Kafka via MassTransit, fan-out de eventos para três consumidores, YARP como gateway com round-robin entre duas instâncias do Checkout, circuit breaker com Polly, retry exponencial e um endpoint de webhook. Isso já está acima da média de portfólio.</p>
+  <p>O que ainda não sustenta uma avaliação de pleno é o <strong>domínio</strong>: o modelo <code>Order</code> é anêmico e inseguro, não há testes, não há autenticação, e o par <code>InsertOneAsync</code> + <code>producer.Produce</code> não é atômico.</p>
+  <p>O objetivo deste plano é fechar essa lacuna — transformar “sei ligar Kafka no .NET” em “sei projetar um sistema distribuído correto” — preservando o que já funciona. O plano é executado manualmente pelo autor; este documento é guia de execução, não especificação de automação.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>Achados no código</h2>
+  <p>Levantados na leitura do repositório. Alguns corrigem premissas assumidas antes da inspeção.</p>
+
+  <h3>Correções de premissa</h3>
+  <ol class="findings">
+    <li><strong>Já existe idempotência no caminho <code>OrderCreated</code>.</strong> <code>ECommerce.Payment.API/OrderCreatedConsumer.cs:27</code> usa Redis <code>SETNX</code> com TTL de um dia — a leitura inicial de “zero idempotência” era ampla demais. Porém o padrão tem falha real: a chave é gravada <strong>antes</strong> do processamento e só removida no <code>catch</code>. Se o processo morrer no meio (kill, OOM, deploy), nenhum catch roda, a chave persiste por 24 h e o retry do Kafka é descartado como “já processado” — <strong>o pagamento se perde silenciosamente</strong>. Correção: guardar <em>estado</em> (<code>processing</code> → <code>completed</code>) em vez de booleano, ou migrar para inbox pattern com o resultado gravado após o commit. Refinar, não reescrever.</li>
+    <li><strong>Dois caminhos produzem <code>PaymentApprovedEvent</code>.</strong> <code>OrderCreatedConsumer.cs:46</code> aprova automaticamente após <code>Task.Delay(500)</code> e <code>WebhookController.cs:34</code> aprova de novo quando o webhook chega. Um mesmo pedido gera dois eventos e dispara o fan-out duas vezes. Ao integrar o Stripe isso precisa convergir: o consumer passa a <strong>criar o PaymentIntent</strong> e o webhook vira a <strong>única</strong> fonte de aprovação.</li>
+  </ol>
+
+  <h3>Precisão do README <span class="core">alto impacto</span></h3>
+  <ol class="findings" start="3" style="counter-reset:f 2">
+    <li><strong>O README declara “.NET 9 (C# 12)”</strong> — todos os <code>.csproj</code> são <code>net10.0</code>.</li>
+    <li><strong>O README declara que o rate limiter é “integrado ao Redis”</strong> — o <code>ECommerce.Gateway.csproj</code> não referencia <code>StackExchange.Redis</code>, e <code>Gateway/Program.cs:11-20</code> usa <code>AddFixedWindowLimiter</code> puramente em memória. Um revisor que abrir o csproj vai ler o README como inflado. Ou corrigir o texto, ou tornar a afirmação verdadeira (achado 5).</li>
+  </ol>
+
+  <h3>Bugs e riscos reais</h3>
+  <ol class="findings" start="5" style="counter-reset:f 4">
+    <li><strong>O rate limiter é um balde global, não particionado.</strong> <code>AddFixedWindowLimiter("customPolicy", …)</code> com <code>PermitLimit = 4 / 12 s</code> compartilha o mesmo contador entre <strong>todos</strong> os clientes: um usuário sozinho bloqueia o site inteiro. Precisa ser <code>AddPolicy</code> com <code>RateLimitPartition.GetFixedWindowLimiter</code> particionado por IP ou pelo <code>sub</code> do JWT. Com múltiplas instâncias de gateway o contador precisa ser distribuído — é aí que o Redis entra e a frase do README passa a ser verdade.</li>
+    <li><strong><code>UseHttpsRedirection()</code> vai quebrar dentro do Docker</strong> (<code>Gateway/Program.cs:36</code>, <code>Payment/Program.cs:71</code>). Sem certificado no container, gera 307 para uma porta HTTPS inexistente. Remover ou condicionar a <code>IsDevelopment()</code> na Fase 6.</li>
+    <li><strong>Ordem do middleware do rate limiter no Gateway.</strong> <code>MapReverseProxy()</code> (linha 27) aparece antes de <code>UseRateLimiter()</code> (linha 35). Com minimal hosting, <code>UseRouting</code>/<code>UseEndpoints</code> são inseridos automaticamente e provavelmente funciona — <strong>mas não está provado</strong>. Um teste que dispare dez requisições e conte quantos 429 voltam resolve a dúvida em cinco minutos.</li>
+    <li><strong><code>k.Host("localhost:9092")</code> hardcoded</strong> em Checkout, Payment e Inventory — impede containerização, já que dentro do compose o host é <code>kafka:29092</code>.</li>
+  </ol>
+
+  <h3>Cosmético, mas é portfólio</h3>
+  <ol class="findings" start="9" style="counter-reset:f 8">
+    <li>Pasta <code>ECommerce.Checkout.API/Consurmers/</code> (typo de “Consumers”), arquivo <code>ECommerceSystemm.slnx</code> e título do README com “m” duplicado. Atenção a detalhe conta na primeira impressão.</li>
+  </ol>
+</section>
+
+<section class="pagebreak">
+  <h2>Decisões tomadas</h2>
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:20%">Tema</th><th>Decisão</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>MassTransit</strong></td>
+        <td>Fixar em <strong>8.x (Apache 2.0)</strong>. A v9 passou a exigir licença comercial — o <code>using MassTransit.Licensing;</code> em <code>Checkout/Program.cs:3</code> denuncia a 9.1.1 em uso. Num repositório público, a v8 elimina qualquer atrito e a API é praticamente idêntica para o uso atual. Confirmar os termos vigentes antes de publicar.</td>
+      </tr>
+      <tr>
+        <td><strong>Clean Architecture</strong></td>
+        <td>Somente no <strong>Checkout</strong> (<code>Domain</code>/<code>Application</code>/<code>Infrastructure</code>/<code>API</code>). Payment e Inventory em camadas simples; Notification e Gateway seguem finos de propósito. Aplicar em serviço que só consome evento e loga vira cerimônia — e saber onde <em>não</em> aplicar um padrão é sinal mais forte que aplicá-lo em tudo. Documentar num ADR.</td>
+      </tr>
+      <tr>
+        <td><strong>Stripe</strong></td>
+        <td>Sim, em <strong>test mode</strong>, atrás da porta <code>IPaymentGateway</code>, com adaptador <code>Fake</code> como padrão. Executado <strong>depois</strong> das Fases 1 e 2.</td>
+      </tr>
+      <tr>
+        <td><strong>Escopo</strong></td>
+        <td>Roadmap completo, com o núcleo crítico marcado <span class="core">núcleo</span> para permitir corte conforme o tempo real.</td>
+      </tr>
+      <tr>
+        <td><strong>Deploy</strong></td>
+        <td>Deploy público incluído — habilita webhook real do Stripe e permite que um avaliador teste sem instalar nada.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Visão geral das fases</h2>
+  <p>A numeração identifica as fases; ela <strong>não</strong> é a ordem de execução. A ordem real está no fim do documento.</p>
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:22%">Fase</th>
+        <th style="width:38%">Entregáveis principais</th>
+        <th class="num">Esforço</th>
+        <th>Núcleo</th>
+        <th>Depende de</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="phase-code">FASE 0</span><span class="phase-name">Arrumar a casa</span><span class="phase-goal">Remover atrito que bloqueia todo o resto</span></td>
+        <td><code>ECommerce.Contracts</code>; MassTransit 8.x; configuração por env var; health checks reais; Serilog + CorrelationId; <code>ProblemDetails</code></td>
+        <td class="num">1–2 d</td>
+        <td><span class="core">sim</span></td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 1</span><span class="phase-name">Modelo de domínio</span><span class="phase-goal">Fechar o buraco de segurança e dar substância ao domínio</span></td>
+        <td><code>Order</code> rico com snapshot de preço; <code>Money</code> em centavos; sete novas collections; servidor calcula preço e Id</td>
+        <td class="num">2–3 d</td>
+        <td><span class="core">sim</span></td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 2</span><span class="phase-name">Regras de negócio</span><span class="phase-goal">Resolver problemas reais de e-commerce</span></td>
+        <td>Reserva de estoque com TTL; máquina de estados; idempotência em três níveis; saga de cancelamento; cupom; expiração; frete</td>
+        <td class="num">5–8 d</td>
+        <td><span class="core">itens 1–3</span></td>
+        <td>1</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 5</span><span class="phase-name">Testes</span><span class="phase-goal">Provar que as regras funcionam</span></td>
+        <td>xUnit + FluentAssertions; <strong>Testcontainers</strong>; <code>MassTransit.TestHarness</code>; teste de reentrega; E2E</td>
+        <td class="num">4–6 d</td>
+        <td><span class="core">sim</span></td>
+        <td>roda junto com a 2</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 3</span><span class="phase-name">Correção distribuída</span><span class="phase-goal">Eliminar perda silenciosa de dados</span></td>
+        <td><strong>Outbox transacional</strong>; DLQ com reprocessamento; concorrência otimista por <code>Version</code></td>
+        <td class="num">3–4 d</td>
+        <td><span class="core">outbox</span></td>
+        <td>1, 2</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">STRIPE</span><span class="phase-name">Integração de pagamento</span><span class="phase-goal">Integração real, não simulada</span></td>
+        <td><code>IPaymentGateway</code> com adaptadores <code>Fake</code> e <code>Stripe</code>; PaymentIntents; assinatura HMAC; reconciliação</td>
+        <td class="num">3–4 d</td>
+        <td>—</td>
+        <td>2, 3</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 4</span><span class="phase-name">Autenticação</span><span class="phase-goal">Fechar as brechas de acesso</span></td>
+        <td><code>Identity.API</code> com JWT e refresh; ownership por objeto; rate limit particionado; secrets fora do repositório</td>
+        <td class="num">3–4 d</td>
+        <td><span class="core">ownership + HMAC</span></td>
+        <td>1</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE 6</span><span class="phase-name">Observabilidade e empacotamento</span><span class="phase-goal">Tornar o projeto executável e legível</span></td>
+        <td><strong>Dockerfile por serviço e compose completo</strong>; OpenTelemetry para Jaeger; Prometheus e Grafana</td>
+        <td class="num">3–5 d</td>
+        <td><span class="core">docker</span></td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">FASE CI</span><span class="phase-name">Integração contínua</span><span class="phase-goal">Provar que o projeto compila e passa verde, sempre</span></td>
+        <td>GitHub Actions incremental; cache NuGet; testes unitários e de integração; cobertura com gate; CodeQL; build das imagens; badges</td>
+        <td class="num">1–2 d</td>
+        <td><span class="core">esqueleto</span></td>
+        <td>cresce junto com 0→6</td>
+      </tr>
+      <tr>
+        <td><span class="phase-code">DEPLOY</span><span class="phase-name">Publicação</span><span class="phase-goal">Demo acessível e webhook Stripe real</span></td>
+        <td>Containers na plataforma; Mongo, Redis e Kafka gerenciados; endpoint público registrado no Stripe</td>
+        <td class="num">2–3 d</td>
+        <td>—</td>
+        <td>6, Stripe, CI</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="totals">
+    <span><b>Total</b> 27–41 dias de trabalho focado — 2 a 3 meses em ritmo de projeto paralelo</span>
+    <span><b>Só o núcleo</b> 19–26 dias</span>
+  </p>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 0 — Arrumar a casa <span class="core">núcleo</span></h2>
+  <p>Baixo esforço, retorno imediato. Tudo aqui é pré-requisito de outra coisa.</p>
+  <ul>
+    <li><strong>Criar <code>ECommerce.Contracts</code></strong> (class library). Hoje <code>PaymentApprovedEvent</code> está duplicado em três projetos e <code>ECommerce.Payment.API/Program.cs:1</code> importa <code>ECommerce.Checkout.API.DTOs</code> — acoplamento invertido entre serviços. Eventos versionados.</li>
+    <li><strong>Downgrade do MassTransit para 8.x</strong> nos quatro csproj; remover o <code>using MassTransit.Licensing;</code>.</li>
+    <li><strong>Externalizar configuração</strong> — Kafka, Mongo e Redis via <code>appsettings</code> e variáveis de ambiente. Pré-requisito da Fase 6 (achado 8).</li>
+    <li><strong>Health checks reais</strong> — <code>AspNetCore.HealthChecks.MongoDb</code>, <code>.Kafka</code> e <code>.Redis</code>, expostos em <code>/health/live</code> e <code>/health/ready</code>, com active health check no YARP. Hoje <code>Checkout/Program.cs:70</code> responde “Ativa” mesmo com o Mongo morto.</li>
+    <li><strong>Serilog estruturado com CorrelationId</strong> propagado de HTTP para header Kafka e daí para os consumers. É o que torna o fan-out debugável.</li>
+    <li><strong><code>ProblemDetails</code></strong> e handler global de exceção.</li>
+    <li>Corrigir o README (achados 3 e 4) e renomear <code>Consurmers/</code>.</li>
+  </ul>
+  <h4>Arquivos</h4>
+  <p>Todos os <code>Program.cs</code>, os quatro <code>.csproj</code>, novo <code>ECommerce.Contracts/</code>, <code>README.md</code>.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 1 — Modelo de domínio <span class="core">núcleo</span></h2>
+  <p>O ponto mais crítico do projeto. Hoje <code>Contracts.cs:5</code> define <code>Order(string Id, string CustomerId, decimal TotalAmount, string Status)</code> e <code>Checkout/Program.cs:51</code> aceita esse objeto direto do corpo da requisição — <strong>o cliente escolhe o próprio Id e o próprio preço</strong>. É possível criar um pedido de um centavo e sobrescrever o pedido de outra pessoa.</p>
+
+  <h3>Estrutura alvo da collection <code>orders</code></h3>
+<pre><code>Id                  gerado no servidor
+CustomerId          extraído do JWT, nunca do corpo
+Items[]             { ProductId, Name, UnitPriceSnapshot, Qty }
+Amounts             { Subtotal, Discount, Shipping, Total, Currency }
+Status              enum + StatusHistory[] { From, To, At, Reason }
+ShippingAddress, PaymentId, CouponCode
+IdempotencyKey, Version
+CreatedAt / UpdatedAt / ExpiresAt</code></pre>
+
+  <div class="note note--accent">
+    <p class="note-label">Regra de ouro</p>
+    <p>O cliente envia apenas <code>productId</code> e <code>quantity</code>. Preço, total e Id são do servidor. Destacar isso no README — é o que separa “CRUD com Kafka” de “sistema”.</p>
+  </div>
+
+  <div class="note">
+    <p class="note-label">Dependência circular com a Fase 4</p>
+    <p>Este plano diz “<code>CustomerId</code> extraído do JWT”, mas o JWT só nasce na Fase 4. Resolver com um <code>ICurrentUser</code> — interface de uma linha — que na Fase 1 devolve o <code>CustomerId</code> a partir de um header temporário <code>X-Customer-Id</code> e na Fase 4 passa a ler o <code>sub</code> do token, sem tocar no domínio. O ponto de extração fica isolado desde o começo, que é justamente o benefício da Clean Architecture aqui.</p>
+  </div>
+
+  <h3>Novas collections</h3>
+  <p><code>products</code> (catálogo, preço, <code>stockAvailable</code>, <code>stockReserved</code>) · <code>customers</code> · <code>payments</code> (tentativas, gateway, <code>stripeEventId</code> com índice único) · <code>inventory_reservations</code> (TTL) · <code>outbox</code> · <code>processed_messages</code> (índice TTL) · <code>coupons</code>. Opcionais: <code>carts</code>, <code>shipments</code>.</p>
+
+  <h3>Value Object <code>Money</code></h3>
+  <p><code>Money(long AmountInCents, string Currency)</code>. O Stripe só aceita inteiro em centavos — adotar isso desde já evita retrabalho na integração.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 2 — Regras de negócio <span class="core">núcleo</span></h2>
+  <p>A fase de maior valor no portfólio. Escolher cinco ou seis:</p>
+  <ol>
+    <li><strong>Reserva de estoque com TTL</strong> <span class="core">núcleo</span> — reservar no checkout, não no pagamento; confirmar em <code>PaymentApproved</code>; liberar em cancelamento ou expiração. Resolve overselling. Usar <code>findOneAndUpdate</code> atômico com <code>stockAvailable &gt;= qty</code> no filtro. Hoje <code>PaymentApprovedInventoryConsumer.cs</code> apenas registra log.</li>
+    <li><strong>Máquina de estados do pedido</strong> <span class="core">núcleo</span> — <code>Pending → AwaitingPayment → Paid → Shipped → Delivered</code>, com <code>Cancelled</code> e <code>Refunded</code>. Transição inválida lança exceção de domínio. Corrige <code>PaymentApprovedConsumer.cs:23</code>, que hoje faz <code>Set(Status,"Approved")</code> cego: um pedido cancelado vira aprovado.</li>
+    <li><strong>Idempotência em três níveis</strong> <span class="core">núcleo</span> — header <code>Idempotency-Key</code> no <code>POST /orders</code>; dedup do webhook por <code>event.id</code> do Stripe; inbox pattern nos consumers. Inclui corrigir a falha do <code>SETNX</code> descrita no achado 1.</li>
+    <li><strong>Saga de cancelamento</strong> (<code>MassTransit.StateMachine</code>) — pagamento recusado ou expirado dispara compensação: libera estoque, cancela pedido, notifica. É a feature mais vendável da lista.</li>
+    <li><strong>Expiração de pedido não pago</strong> em quinze minutos, via mensagem agendada ou job.</li>
+    <li><strong>Cupom</strong> — validade, valor mínimo, uso único por cliente garantido por <strong>índice único</strong>, não por <code>if</code>.</li>
+    <li><strong>Frete</strong> por CEP e peso, com mock determinístico.</li>
+    <li><strong>Reembolso</strong> total ou parcial.</li>
+    <li><strong>Antifraude simples</strong> — N pedidos do mesmo cliente em X minutos, contador no Redis.</li>
+  </ol>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 3 — Correção distribuída <span class="core">núcleo</span></h2>
+  <ul>
+    <li><strong>Transactional Outbox</strong> <span class="core">núcleo</span> — resolve o dual write de <code>Checkout/Program.cs:58-65</code>: se o Kafka cair entre o insert e o produce, o pedido existe e ninguém fica sabendo. Gravar pedido e evento na mesma operação; um <code>BackgroundService</code> publica e marca como enviado. O outbox nativo do MassTransit é EF Core — com Mongo a implementação é manual, o que <strong>é uma vantagem</strong>: prova entendimento do padrão em vez de um checkbox. Vira o parágrafo mais forte do README.</li>
+    <li><strong>DLQ e poison message</strong> — após N retries, tópico <code>orders-dlq</code> mais endpoint administrativo de reprocessamento.</li>
+    <li><strong>Concorrência otimista</strong> com <code>Version</code> no <code>findOneAndUpdate</code>, para dois consumers tocando o mesmo pedido.</li>
+  </ul>
+
+  <div class="note wide">
+    <p class="note-label">Pré-requisito de infraestrutura que quase passou batido</p>
+    <p>“Gravar na mesma operação” exige atomicidade, e o <code>docker-compose.yml</code> atual sobe <code>mongo:latest</code> <strong>standalone</strong> — nesse modo o MongoDB <strong>não suporta transações multi-documento</strong>. Duas saídas:</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th style="width:24%">Opção</th><th style="width:38%">Como</th><th>Trade-off</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>A — Outbox embutido</strong><br><em>recomendada</em></td>
+          <td>Array <code>PendingEvents[]</code> <strong>dentro</strong> do documento <code>Order</code>; o worker lê, publica e dá <code>$pull</code>.</td>
+          <td>Escrita de documento único já é atômica no Mongo, então <strong>não precisa de replica set</strong>. Mais simples e roda em qualquer ambiente.</td>
+        </tr>
+        <tr>
+          <td><strong>B — Replica set de nó único</strong></td>
+          <td><code>command: ["--replSet","rs0"]</code> no compose mais <code>rs.initiate()</code> na inicialização; usar <code>IClientSessionHandle</code> com transação.</td>
+          <td>Habilita transações de verdade, úteis também para reserva de estoque multi-documento, mas complica o compose e o setup dos Testcontainers.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Escolher a <strong>A</strong>, salvo se a Fase 2 precisar de transação entre <code>orders</code> e <code>inventory_reservations</code> — nesse caso a <strong>B</strong> se paga. Registrar a decisão num ADR.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 4 — Autenticação</h2>
+  <ul>
+    <li><strong><code>ECommerce.Identity.API</code></strong> — registro e login, senha com BCrypt, emissão de JWT com <code>sub</code> e <code>role</code>, refresh token rotativo.</li>
+    <li>Validação <strong>no Gateway e nos serviços</strong> (defense in depth), com policies <code>customer</code> e <code>admin</code>.</li>
+    <li><strong>Ownership</strong> <span class="core">núcleo</span> — <code>GET /orders/{id}</code> só retorna se o <code>sub</code> do token for o dono. Falha de autorização por objeto é a vulnerabilidade mais comum em API real.</li>
+    <li><strong>Assinatura HMAC do webhook Stripe</strong> <span class="core">núcleo</span> — não JWT. Hoje <code>WebhookController.cs:24</code> aceita qualquer POST: é possível aprovar pagamento de graça.</li>
+    <li><strong>Rate limit particionado</strong> por IP e por usuário autenticado (achado 5), com backend Redis para valer entre instâncias.</li>
+    <li>Secrets via <code>dotnet user-secrets</code> em desenvolvimento e variáveis de ambiente em produção.</li>
+  </ul>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 5 — Testes <span class="core">núcleo</span></h2>
+  <p>Escrever <strong>junto</strong> com a Fase 2, não depois.</p>
+  <ul>
+    <li><strong>Unitários</strong> (xUnit + FluentAssertions) — máquina de estados, cálculo de preço, cupom, reserva. Domínio puro testa sem mock; <em>este é o argumento real para Clean Architecture no Checkout</em>.</li>
+    <li><strong>Integração com Testcontainers</strong> <span class="core">núcleo</span> — Mongo, Kafka e Redis mais <code>WebApplicationFactory</code>. É o maior diferenciador de pleno da lista; poucos portfólios têm.</li>
+    <li><strong><code>MassTransit.TestHarness</code></strong> para testar consumers sem broker.</li>
+    <li><strong>Teste de reentrega</strong> <span class="core">núcleo</span> — publicar o mesmo evento duas vezes e provar efeito único. É a prova viva da idempotência da Fase 2.</li>
+    <li><strong>Ponta a ponta</strong> — cria pedido, dispara webhook, verifica status <code>Paid</code> e estoque baixado.</li>
+    <li><strong>k6 ou NBomber</strong> no Gateway — valida o round-robin e resolve a dúvida do achado 7.</li>
+  </ul>
+
+  <div class="note">
+    <p class="note-label">Cuidado com o tempo de suíte</p>
+    <p>Subir Kafka por classe de teste faz a suíte passar de minutos e o CI virar estorvo. Compartilhar os containers via <code>ICollectionFixture</code> — uma instância para toda a suíte — e isolar os testes por database ou tópico diferentes, não por container diferente.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase 6 — Observabilidade e empacotamento <span class="core">núcleo</span></h2>
+  <ul>
+    <li><strong>Dockerfile por serviço e compose completo</strong> <span class="core">núcleo</span>. Hoje só a infraestrutura sobe, e o README manda abrir o Visual Studio e marcar seis projetos — se não roda com <code>docker compose up</code>, ninguém executa. Isso também elimina a gambiarra do <code>Instancia2.csproj</code>, substituída por dois services no compose ou <code>deploy.replicas</code>. Requer resolver os achados 6 e 8.</li>
+    <li><strong>OpenTelemetry</strong> em ASP.NET, MassTransit e Mongo, exportando para Jaeger no compose. Um trace único atravessando Gateway → Checkout → Kafka → três consumers, num print no README, vale mais que quinhentas linhas de texto.</li>
+    <li><strong>Prometheus e Grafana</strong> — pedidos por minuto, p95, taxa de erro, consumer lag.</li>
+  </ul>
+</section>
+
+<section class="pagebreak">
+  <h2>Fase CI — Integração contínua <span class="core">núcleo</span></h2>
+  <p>A pasta <code>.github/</code> existe mas está <strong>vazia</strong>. CI não é uma fase com começo e fim: é uma espinha que cresce junto com as outras. Montar um pipeline monolítico no fim é retrabalho — não há testes para rodar na Fase 0 nem imagens para construir antes da Fase 6.</p>
+
+  <h3>Crescimento incremental</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th style="width:16%">Quando</th><th style="width:44%">O que entra no workflow</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Fase 0</strong></td><td><code>restore</code> → <code>build -c Release</code> → <code>dotnet format --verify-no-changes</code></td><td>Esqueleto. A partir daqui, nada quebrado entra no <code>master</code>.</td></tr>
+      <tr><td><strong>Fase 2 / 5</strong></td><td><code>dotnet test</code> unitário, rápido e sem container</td><td>Roda em segundos e dá feedback imediato nas regras de domínio.</td></tr>
+      <tr><td><strong>Fase 5</strong></td><td>Job separado de integração com Testcontainers e cobertura com gate</td><td>Docker existe nos runners <code>ubuntu-latest</code>. Job à parte porque é lento.</td></tr>
+      <tr><td><strong>Fase 6</strong></td><td><code>docker build</code> de cada serviço, sem push</td><td>Valida que os Dockerfiles compilam — é o erro que só aparece no deploy.</td></tr>
+      <tr><td><strong>Fase 4</strong></td><td>CodeQL para C#, <code>dotnet list package --vulnerable</code> e Dependabot</td><td>Gratuito em repositório público e rende badge de segurança.</td></tr>
+      <tr><td><strong>Deploy</strong></td><td>Push das imagens para o GHCR e deploy no merge para <code>master</code></td><td>Fecha o ciclo.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Configuração</h3>
+  <ul>
+    <li><strong>Gatilhos</strong> — <code>push</code> em <code>master</code> e <code>pull_request</code>, com <code>concurrency</code> e <code>cancel-in-progress</code> para não empilhar execuções.</li>
+    <li><strong>Cache NuGet</strong> em <code>~/.nuget/packages</code>, com chave pelo hash dos <code>.csproj</code> — corta o tempo de restore pela metade.</li>
+    <li><strong>Cobertura</strong> — Coverlet com gate falhando abaixo de um piso de cerca de 60%, <strong>apenas em <code>Domain</code> e <code>Application</code></strong>. Cobrir <code>Program.cs</code> e consumers de infraestrutura é métrica de vaidade.</li>
+    <li><strong>Branch protection</strong> exigindo CI verde antes do merge. Mesmo trabalhando sozinho, isso deixa o histórico de PRs com cara profissional — e avaliador lê histórico.</li>
+    <li><strong>Badges no README</strong> — build e cobertura. Sinal barato e imediato de qualidade.</li>
+  </ul>
+
+  <h3>Armadilhas específicas deste repositório</h3>
+  <ul>
+    <li><strong>Dois <code>.csproj</code> na mesma pasta</strong> <span class="core">núcleo</span> — <code>ECommerce.Checkout.API/</code> contém <code>ECommerce.Checkout.API.csproj</code> <em>e</em> <code>ECommerce.Checkout.API.Instancia2.csproj</code>. Qualquer comando <code>dotnet</code> apontado para essa pasta falha com <em>“found more than one project file”</em>. No CI, sempre apontar para a solution — e resolver de vez matando o <code>Instancia2</code> na Fase 6.</li>
+    <li><strong>Solution em formato <code>.slnx</code></strong> — formato XML novo, que exige SDK recente. Fixar a versão via <code>actions/setup-dotnet</code> com <code>dotnet-version: 10.0.x</code> e, de preferência, um <code>global.json</code>.</li>
+    <li><strong>Testcontainers no CI</strong> amplifica o problema do <code>ICollectionFixture</code>: sem compartilhar containers, cada classe sobe um Kafka e o job estoura os minutos gratuitos.</li>
+  </ul>
+
+  <h4>Arquivos</h4>
+  <p><code>.github/workflows/ci.yml</code>, <code>.github/dependabot.yml</code>, <code>global.json</code>.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>Integração com o Stripe</h2>
+  <p>Executada após as Fases 1, 2 e 3. Test mode não movimenta dinheiro — a chave <code>sk_test_</code> é incapaz de cobrar cartão real —, então “não é um serviço de verdade” não é impedimento.</p>
+
+  <h3>Arquitetura</h3>
+<pre><code>IPaymentGateway  (Application)
+ ├── StripePaymentGateway   → Stripe.net, test mode
+ └── FakePaymentGateway     → determinístico, offline</code></pre>
+  <p>Selecionado por <code>"Payments:Provider": "Fake" | "Stripe"</code>, com <strong>default <code>Fake</code></strong>. Assim a demo roda sem credencial, os testes não tocam a rede, e a porta com adaptadores vira argumento de arquitetura no README em vez de plumbing.</p>
+
+  <h3>PaymentIntents, não Checkout Sessions</h3>
+  <p>Checkout Session devolve uma URL hospedada e exige navegador — não há frontend no projeto. PaymentIntent é dirigível inteiramente por HTTP.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th style="width:40%">Token de teste</th><th>Cenário exercitado</th></tr></thead>
+    <tbody>
+      <tr><td><code>pm_card_visa</code></td><td>Caminho feliz</td></tr>
+      <tr><td><code>pm_card_chargeDeclined</code></td><td>Recusa — a saga de compensação libera o estoque</td></tr>
+      <tr><td><code>pm_card_authenticationRequired</code></td><td>3DS, levando ao estado <code>requires_action</code></td></tr>
+      <tr><td><code>pm_card_visa_chargeDeclinedInsufficientFunds</code></td><td>Decline code específico devolvido ao cliente</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Cada um vira um teste de integração. É assim que a Fase 2 fica provada em vez de apenas descrita.</p>
+
+  <h3>O que a integração real ensina e o mock não</h3>
+  <ul>
+    <li>Valores em centavos como <code>long</code>, o que força o Value Object <code>Money</code>.</li>
+    <li>Assinatura HMAC com janela de tolerância, fechando o buraco do webhook aberto.</li>
+    <li><code>Idempotency-Key</code> nas chamadas de <strong>saída</strong> — retry seu significa cobrança dupla.</li>
+    <li><strong>A corrida real:</strong> <code>payment_intent.succeeded</code> pode chegar <strong>antes</strong> de <code>Create()</code> retornar. Esse bug não existe em mock.</li>
+    <li>Estados que não se inventaria: <code>requires_action</code>, <code>processing</code>, <code>requires_payment_method</code>.</li>
+    <li>Webhook que nunca chega, o que exige um job de reconciliação consultando o Stripe.</li>
+  </ul>
+
+  <div class="note">
+    <p class="note-label">Armadilhas</p>
+    <p><strong>Raw body.</strong> <code>WebhookController.cs:24</code> usa <code>[FromBody]</code>, o que <strong>quebra</strong> a validação de assinatura: o HMAC é calculado sobre os bytes crus e o model binding já consumiu o stream. Ler <code>Request.Body</code> direto, ou habilitar <code>EnableBuffering</code>, e passar a string para <code>EventUtility.ConstructEvent</code>. É o erro número um de quem integra Stripe em ASP.NET.</p>
+    <p><strong>Convergir os dois caminhos de aprovação</strong> (achado 2): o <code>OrderCreatedConsumer</code> cria o PaymentIntent; só o webhook aprova.</p>
+    <p><strong>Webhook local:</strong> <code>stripe listen --forward-to localhost:5095/api/payments/webhooks/stripe</code>. A CLI entrega o <code>whsec_</code> e dispensa ngrok.</p>
+    <p><strong>Chaves:</strong> user-secrets em desenvolvimento, variável de ambiente no deploy, restricted key. Chave de teste não movimenta dinheiro, mas vazar chave em portfólio é péssimo sinal.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Deploy público</h2>
+  <p>Habilita o webhook real do Stripe e permite que um avaliador teste sem instalar nada.</p>
+  <ul>
+    <li><strong>Plataforma</strong> — Railway ou Render, que suportam definição parecida com compose. Alternativa: Fly.io. Para Kafka gerenciado gratuito, Confluent Cloud ou Redpanda Cloud, evitando manter broker em container.</li>
+    <li><strong>Serviços gerenciados</strong> — MongoDB Atlas e Redis Cloud, ambos com free tier, reduzem muito custo e manutenção.</li>
+    <li><strong>Configuração</strong> — tudo por variável de ambiente, dependência direta da Fase 0. Nada de <code>localhost</code> em código.</li>
+    <li><strong>Webhook</strong> — registrar <code>https://&lt;dominio&gt;/api/payments/webhooks/stripe</code> no dashboard do Stripe em test mode e guardar o novo <code>whsec_</code>, que é <strong>diferente</strong> do secret da CLI local.</li>
+    <li><strong>Diferenças em relação ao ambiente local</strong> — TLS terminado na plataforma, o que exige remover <code>UseHttpsRedirection</code> (achado 6); health checks viram probes reais; um único gateway, com o round-robin passando a distribuir entre réplicas do Checkout.</li>
+    <li><strong>README</strong> — URL da demo e coleção de requests, em <code>.http</code> ou Postman, para o fluxo ponta a ponta.</li>
+  </ul>
+
+  <div class="note">
+    <p class="note-label">Expectativa realista</p>
+    <p>Seis serviços mais Kafka, Mongo e Redis não cabem confortavelmente em free tier. Considerar publicar um subconjunto — Gateway, Checkout, Payment e uma réplica só — deixando Inventory e Notification apenas no compose local. Uma demo online <strong>enxuta que funciona</strong> vale mais que um deploy completo que dorme por inatividade ou estoura cota. Documentar no README o que está online e o que roda local.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Documentação</h2>
+  <ul>
+    <li><strong>ADRs curtos</strong> em <code>docs/adr/</code>, um por decisão: Clean Architecture só no Checkout, outbox manual no Mongo, MassTransit 8.x, PaymentIntents em vez de Checkout Sessions, reserva de estoque no checkout. Oito a dez arquivos ao final. É o que separa “sei usar Kafka” de “sei projetar sistema”.</li>
+    <li><strong>Diagrama de sequência</strong> do fluxo com compensação, em Mermaid no README.</li>
+    <li><strong>Commits pequenos e descritivos</strong> — avaliador lê histórico do git.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Ordem de execução</h2>
+<div class="flow">Fase 0 → Fase 1 → Fase 2 (+ Fase 5 em paralelo) → Fase 3 → Stripe → Fase 4 → Fase 6 → Deploy
+   └─────────────────────── Fase CI cresce em paralelo ───────────────────────┘</div>
+
+  <div class="note note--accent">
+    <p class="note-label">Mudança em relação ao rascunho inicial</p>
+    <p>A Fase 3 (outbox) foi movida para <strong>antes</strong> do Stripe. Integrar o Stripe <em>adiciona</em> superfície de dual write: criar o PaymentIntent lá fora e gravar o registro em <code>payments</code> aqui são duas escritas em sistemas diferentes, com dinheiro no meio. Entrar nisso sem o outbox pronto significa construir o problema e só depois a solução.</p>
+  </div>
+
+  <h3>Corte mínimo</h3>
+  <p>Se o tempo apertar, o conjunto marcado <span class="core">núcleo</span> é: Fase 0 completa · esqueleto de CI já no primeiro dia · <code>Order</code> rico com preço calculado no servidor · reserva de estoque, máquina de estados e idempotência · outbox · Testcontainers e teste de reentrega · docker compose completo · assinatura do webhook e ownership.</p>
+</section>
+
+<section>
+  <h2>Fora de escopo, deliberadamente</h2>
+  <p>Event Sourcing, CQRS com base de leitura separada, Kubernetes, frontend, gRPC e multi-tenancy. Cada um vira meio projeto e nenhum agrega além do que já está acima. Registrar essa escolha num ADR também conta a favor — delimitar escopo é decisão de engenharia.</p>
+</section>
+
+<footer class="colophon">
+  <p>ECommerceSystem · Roadmap de evolução · Documento gerado a partir do plano de execução aprovado.<br>
+  Referências de código apontam para o estado do repositório no commit <code>a3a8973</code>.</p>
+</footer>
+
+</div>
+</body>
+</html>
