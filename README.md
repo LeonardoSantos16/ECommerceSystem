@@ -12,7 +12,8 @@ O objetivo central deste projeto foi testar na prática os conteúdos que consum
 * **Motivação de Negócio:** Proteger as APIs transacionais internas contra ataques de negação de serviço (DDoS) ou scripts maliciosos de scraping de preços. O Gateway gerencia o tráfego de forma transparente, distribuindo as requisições para os clusters corretos.
 
 ### 2. Escala Horizontal do Checkout (Evitando Conflito de Concorrência)
-* **O que foi feito:** Clonagem lógica da Checkout.API em duas instâncias em tempo de execução (Instancia 1 na porta 5056 e Instancia 2 na porta 5057). O tráfego do Gateway foi configurado para usar a política de balanceamento de carga RoundRobin.
+* **O que foi feito:** Clonagem lógica da Checkout.API em duas instâncias em tempo de execução (Instancia 1 na porta 5056 e Instancia 2 na porta 5057). O tráfego do Gateway foi configurado para usar a política de balanceamento de carga RoundRobin, com **active health check** sondando os destinos a cada 10s.
+* **Por que active health check:** sem ele o RoundRobin distribui tráfego para instâncias mortas e quem descobre é o cliente, com metade das requisições falhando. Com `ConsecutiveFailures` e threshold 3, uma instância que não responde a 3 sondagens seguidas sai do balanceamento e volta sozinha quando se recupera — um blip isolado não tira ninguém do ar.
 * **Solução de Compilação:** Os dois `.csproj` dividem a mesma pasta, então sem isolamento eles disputam `bin/`, `obj/` e o mesmo `launchSettings.json` — o que causava tanto o travamento de arquivos do compilador (`UnauthorizedAccessException` no `apphost.exe`) quanto colisão de porta no startup. O `ECommerce.Checkout.API.Instancia2.csproj` usa imports explícitos do SDK para conseguir definir `BaseIntermediateOutputPath` antes do import (`obj\Instancia2\`), mais `BaseOutputPath` (`bin\Instancia2\`) e `AppDesignerFolder` apontando para uma pasta `Properties2/` com o seu próprio perfil de execução na porta 5057.
 
 ### 3. Comunicação Reversa Baseada em Eventos (Stripe Webhook)
@@ -25,7 +26,44 @@ Durante a integração do MassTransit com o Kafka apareceram race conditions: o 
 * **`AutoOffsetReset.Earliest`** em todos os `TopicEndpoint`: um consumer novo (ou um restart com o grupo sem offset salvo) lê o tópico desde o início, o que garante que nenhum evento se perca durante uma subida fora de ordem. Efeito colateral esperado em dev: eventos de testes anteriores reaparecem nos logs a cada restart.
 * **MassTransit 8.x:** a v9 passou a exigir licença comercial e se recusa a inicializar o barramento sem ela. O projeto está fixado na 8.5.10 (Apache 2.0), cuja API para o uso aqui (`AddRider`, `UsingKafka`, `TopicEndpoint`, `AddProducer`) é idêntica.
 
-### 5. Padrão Fan-Out de Consumo
+### 5. Health Checks Reais e Balanceamento Consciente
+
+Antes, o único health check era um `MapGet` que devolvia `200 OK` sem olhar dependência nenhuma — e o YARP balanceava sem sondar nada. Isso escondeu uma falha real: quando o rider Kafka faultou, os serviços seguiram respondendo `200` enquanto **todo `POST` retornava 500**, porque o `ITopicProducer` deixou de resolver.
+
+São três perguntas diferentes, e juntá-las num endpoint só é o que produz decisão errada:
+
+| Endpoint | Responde | Quem consome |
+|---|---|---|
+| `/health/live` | O processo está de pé? | o active health check do YARP |
+| `/health/ready` | Consigo atender um request? | um orquestrador, no futuro |
+| `/health/dependencies` | Tem alguma dependência quebrada? | monitoração — não tira ninguém do ar |
+
+**O critério que decide em qual endpoint cada check entra:** `ready` só recebe o que impede atender uma requisição HTTP. Todo o resto vai para `dependencies`, que devolve `503` para sinalizar sem gate nenhum. Aplicado serviço a serviço:
+
+| Serviço | `/health/ready` | `/health/dependencies` |
+|---|---|---|
+| Checkout ×2 | `mongodb`, `kafka` | `masstransit` |
+| Payment | `kafka` | `redis`, `masstransit` |
+| Inventory / Notification | — vazio, responde `200` sempre | `kafka`, `masstransit` |
+
+O Redis do Payment é o caso que explica a regra. Ele não está no caminho de request nenhum: o `WebhookController` injeta só o `ITopicProducer`, e o Redis aparece no `OrderCreatedConsumer` como chave de idempotência. Se o Redis cair, o webhook continua sendo atendido normalmente — o que quebra é o consumo assíncrono. Colocá-lo em `ready` diria "não me mande tráfego", tirando de serviço uma API que está funcionando; e contradiria o `AbortOnConnectFail = false` do multiplexer, que existe justamente para a aplicação não parar por causa do cache. Ele fica em `dependencies`, com `Unhealthy` — porque é falha real e precisa de alarme, só não é falha de atendimento. O Kafka do Payment é o oposto: o webhook produz o evento dentro do `POST`, então sem broker ele não atende, e por isso gate a readiness.
+
+* **Por que o YARP sonda `/health/live` e não `/health/ready`:** sondar readiness parece mais rigoroso, mas com Kafka ou Mongo fora as duas instâncias do Checkout reprovariam juntas, o cluster ficaria sem destino saudável e o Gateway passaria a devolver `503` para *todo* o tráfego — transformando uma degradação parcial em queda total. Sondando liveness, uma instância morta sai do balanceamento e uma instância viva com dependência degradada continua servindo o que consegue.
+* **Efeito colateral bom:** como `/health/live` não roda check nenhum, as sondagens do YARP **não produzem nenhuma mensagem Kafka** — verificado com o offset do `healthchecks-topic` parado durante as sondagens.
+* **Kafka é checado por duas vias:** o `AspNetCore.HealthChecks.Kafka` valida a escrita no broker produzindo uma mensagem num tópico dedicado; o `masstransit` — registrado automaticamente pelo `AddMassTransit` — reporta o estado de cada endpoint do barramento e pega o caso do *consumer* faultado, que o produce isolado não detecta. Foi exatamente esse o modo de falha real, e é por isso que o bus não leva `MinimalFailureStatus`: limitar a severidade o impediria de reportar `Unhealthy` justo no cenário que interessa. Quem o mantém fora do gate é a tag `dependencies`, não um teto de severidade.
+* **Janela de detecção:** `ConsecutiveFailures` com threshold 3 e intervalo de 10s significa até 30s até uma instância morta sair do balanceamento. Requisições nessa janela ainda podem falhar; diminuir o intervalo reduz a janela ao custo de mais sondagens.
+
+Os endpoints não são expostos pelo Gateway — o YARP sonda os destinos diretamente, e não publicar o estado da infra evita vazar qual dependência está fora. Para inspecionar, consulte direto a porta do serviço:
+
+```bash
+curl http://localhost:5056/health/ready          # Checkout: mongodb, kafka
+curl http://localhost:5095/health/ready          # Payment:  kafka
+curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
+```
+
+`/health/ready` e `/health/dependencies` retornam `200` com `status: Healthy` ou `503` com o detalhe de qual check reprovou e por quê. `/health/live` responde `OK` em texto puro. Note que o `/health/ready` do Inventory e do Notification não tem check nenhum hoje e responde `200` sempre — são consumidores puros, sem dependência de atendimento; ganha conteúdo quando entrar um banco de estoque.
+
+### 6. Padrão Fan-Out de Consumo
 * **O que foi feito:** O evento PaymentApprovedEvent publicado pela API de pagamento é consumido simultaneamente por múltiplos serviços independentes.
     * Duas instâncias do Checkout dividem a carga via Consumer Group único (checkout-service-group) para atualizar o status do pedido no MongoDB para APPROVED.
     * A Notification.API (Background Worker) captura o evento para simular o disparo de e-mails/alertas ao cliente.
@@ -74,7 +112,7 @@ dotnet run --project Ecommerce.Notification.API
 | Payment | 5095 |
 | Inventory | 5031 |
 | Notification | 5080 |
-| Kafka UI | 8080 |
+| Kafka UI | 8081 |
 
 Todos os serviços rodam no perfil `http`. O Payment tem `UseHttpsRedirection` ativo: subindo-o no perfil `https`, o webhook proxiado pelo Gateway toma um 307 para a porta HTTPS que o YARP não segue.
 
@@ -114,6 +152,6 @@ O que confere que o fluxo fechou:
 * **Checkout:** `Pedido PEDIDO-ESTUDO-SYSTEM-DESIGN atualizado para o status: APPROVED.` Um `LogWarning` de "não foi encontrado" significa que o `Id` do pedido não bate com o `orderId` do webhook.
 * **Inventory** e **Notification:** cada um logando o consumo do mesmo evento, em paralelo.
 * **MongoDB:** o documento em `checkoutdb.orders` com `Status: "Approved"`.
-* **Kafka UI** (`http://localhost:8080`): os tópicos `order-created-topic` e `payment-approved-topic` com mensagens, e os 4 consumer groups registrados.
+* **Kafka UI** (`http://localhost:8081`): os tópicos `order-created-topic` e `payment-approved-topic` com mensagens, e os 4 consumer groups registrados.
 
 > Todos os `TopicEndpoint` usam `AutoOffsetReset.Earliest`, então a cada restart os consumers releem o tópico desde o início. Eventos de testes anteriores reaparecem nos logs — é esperado. Note que o `PaymentApprovedConsumer` não é idempotente: no replay o update não encontra mudança a fazer e cai no `LogWarning`.

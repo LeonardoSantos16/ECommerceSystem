@@ -1,22 +1,57 @@
 using Ecommerce.Contracts.Events;
 using ECommerce.Checkout.API.Consurmers;
+using HealthChecks.UI.Client;
 using MassTransit;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using MongoDB.Driver;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var mongoConnectionString = builder.Configuration.GetConnectionString("MongoDb");
-var mongoClient = new MongoClient(mongoConnectionString);
-var database = mongoClient.GetDatabase("checkoutdb");
+var mongoDatabaseName = builder.Configuration["MongoDb:Database"]!;
+var kafkaBootstrap = builder.Configuration["Kafka:BootstrapServers"]!;
 
+var mongoClient = new MongoClient(mongoConnectionString);
+var database = mongoClient.GetDatabase(mongoDatabaseName);
 
 builder.Services.AddSingleton(database);
+builder.Services.AddSingleton<IMongoClient>(mongoClient);
 
 builder.Services.AddOpenApi();
 
+builder.Services.AddHealthChecks()
+    .AddMongoDb(
+        clientFactory: sp => sp.GetRequiredService<IMongoClient>(),
+        databaseNameFactory: _ => mongoDatabaseName,
+        name: "mongodb",
+        failureStatus: HealthStatus.Unhealthy,
+        tags: ["ready", "db"],
+        timeout: TimeSpan.FromSeconds(2))
+    .AddKafka(
+        setup =>
+        {
+            setup.BootstrapServers = kafkaBootstrap;
+            setup.MessageTimeoutMs = 1500;
+            setup.SocketTimeoutMs = 1500;
+            setup.MessageSendMaxRetries = 0;
+        },
+        topic: "healthchecks-topic",
+        name: "kafka",
+        failureStatus: HealthStatus.Unhealthy,
+        tags: ["ready", "messaging"],
+        timeout: TimeSpan.FromSeconds(3));
+
 builder.Services.AddMassTransit(x =>
 {
+    x.ConfigureHealthCheckOptions(options =>
+    {
+        options.Name = "masstransit";
+        options.Tags.Clear();
+        options.Tags.Add("dependencies");
+    });
+
     x.UsingInMemory((context, cfg) =>
     {
         cfg.ConfigureEndpoints(context);
@@ -30,7 +65,7 @@ builder.Services.AddMassTransit(x =>
 
         rider.UsingKafka((context, k) =>
         {
-            k.Host("localhost:9092");
+            k.Host(kafkaBootstrap);
             k.ClientId = $"checkout-{Guid.NewGuid()}";
             k.TopicEndpoint<PaymentApprovedEvent>("payment-approved-topic", "checkout-service-group", e =>
             {
@@ -73,11 +108,36 @@ app.MapPost("/api/checkout/orders", async (
     return Results.Accepted($"/api/checkout/orders/{order.Id}", order);
 });
 
-app.MapGet("/api/checkout/health", (IConfiguration config) =>
+app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
-    var port = config["ASPNETCORE_URLS"];
-    return Results.Ok(new { message = "Checkout API Ativa", portApi = port });
-});
+    Predicate = _ => false,
+    ResponseWriter = (ctx, _) => ctx.Response.WriteAsync("OK")
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = c => c.Tags.Contains("ready"),
+    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
+
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
+
+// O 503 aqui e para monitoracao -- nao tira instancia do balanceamento.
+app.MapHealthChecks("/health/dependencies", new HealthCheckOptions
+{
+    Predicate = c => c.Tags.Contains("dependencies"),
+    ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
 
 app.Run();
-
