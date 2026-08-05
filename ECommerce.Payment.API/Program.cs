@@ -1,4 +1,4 @@
-using ECommerce.Checkout.API.DTOs;
+using Ecommerce.Contracts.Events;
 using ECommerce.Payment.API.Consumers;
 using MassTransit;
 using Polly;

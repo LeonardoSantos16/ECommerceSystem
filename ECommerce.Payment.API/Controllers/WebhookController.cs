@@ -1,7 +1,6 @@
-﻿using ECommerce.Checkout.API.DTOs;
+﻿using Ecommerce.Contracts.Events;
 using ECommerce.Payment.API.DTOs;
 using MassTransit;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 namespace ECommerce.Payment.API.Controllers
 {
@@ -31,10 +30,12 @@ namespace ECommerce.Payment.API.Controllers
             {
                 _logger.LogInformation("✅ Pagamento confirmado via Webhook para o Pedido: {OrderId}", payload.Data.OrderId);
 
-                await _paymentApprovedProducer.Produce(new PaymentApprovedEvent(
-                    payload.Data.OrderId,
-                    payload.Data.CustomerId,
-                    DateTime.UtcNow));
+                await _paymentApprovedProducer.Produce(new PaymentApprovedEvent
+                {
+                    OrderId = payload.Data.OrderId,
+                    CustomerId = payload.Data.CustomerId,
+                    ApprovedAt = DateTime.UtcNow
+                });
 
                 return Ok(new {Message = "Webhook recebido e processado com sucesso" });
             }

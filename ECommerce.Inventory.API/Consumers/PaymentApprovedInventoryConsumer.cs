@@ -1,4 +1,4 @@
-﻿using ECommerce.Inventory.API.Contracts;
+﻿using Ecommerce.Contracts.Events;
 using MassTransit;
 
 namespace ECommerce.Inventory.API.Consumers

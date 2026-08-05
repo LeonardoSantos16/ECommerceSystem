@@ -1,4 +1,4 @@
-﻿using Ecommerce.Notification.API.Contracts;
+﻿using Ecommerce.Contracts.Events;
 using MassTransit;
 
 namespace Ecommerce.Notification.API.Consumers

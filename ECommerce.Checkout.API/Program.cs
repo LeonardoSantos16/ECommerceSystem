@@ -1,3 +1,4 @@
+using Ecommerce.Contracts.Events;
 using ECommerce.Checkout.API.Consurmers;
 using MassTransit;
 using MongoDB.Driver;
@@ -33,7 +34,6 @@ builder.Services.AddMassTransit(x =>
             k.ClientId = $"checkout-{Guid.NewGuid()}";
             k.TopicEndpoint<PaymentApprovedEvent>("payment-approved-topic", "checkout-service-group", e =>
             {
-                // Sem isto o consumer sobe antes do topico existir e o bus inteiro falha
                 e.CreateIfMissing(t =>
                 {
                     t.NumPartitions = 1;
@@ -62,12 +62,13 @@ app.MapPost("/api/checkout/orders", async (
 
     await collection.InsertOneAsync(order);
 
-    await producer.Produce(new OrderCreatedEvent(
-        order.Id,
-        order.CustomerId,
-        order.TotalAmount,
-        DateTime.UtcNow
-    ));
+    await producer.Produce(new OrderCreatedEvent
+    {
+        OrderId = order.Id,
+        CustomerId = order.CustomerId,
+        TotalAmount = order.TotalAmount,
+        CreatedAt = DateTime.UtcNow
+    });
 
     return Results.Accepted($"/api/checkout/orders/{order.Id}", order);
 });

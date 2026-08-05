@@ -1,5 +1,5 @@
+using Ecommerce.Contracts.Events;
 using ECommerce.Inventory.API.Consumers;
-using ECommerce.Inventory.API.Contracts;
 using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);

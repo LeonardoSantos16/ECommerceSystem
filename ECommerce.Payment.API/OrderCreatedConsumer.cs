@@ -1,4 +1,4 @@
-using ECommerce.Checkout.API.DTOs;
+using Ecommerce.Contracts.Events;
 using MassTransit;
 using Polly.CircuitBreaker;
 using StackExchange.Redis;
@@ -43,10 +43,12 @@ public class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
                 _logger.LogInformation($"Pagamento confirmado com sucesso para o pedido {orderId}");
 
             });
-            await _paymentApprovedProducer.Produce(new PaymentApprovedEvent(
-                context.Message.OrderId,
-                context.Message.CustomerId,
-                DateTime.UtcNow));
+            await _paymentApprovedProducer.Produce(new PaymentApprovedEvent
+            {
+                OrderId = context.Message.OrderId,
+                CustomerId = context.Message.CustomerId,
+                ApprovedAt = DateTime.UtcNow
+            });
         }
         catch (BrokenCircuitException)
         {

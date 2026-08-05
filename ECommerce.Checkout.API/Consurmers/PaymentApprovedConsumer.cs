@@ -1,4 +1,5 @@
-﻿using MassTransit;
+﻿using Ecommerce.Contracts.Events;
+using MassTransit;
 using MongoDB.Driver;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
