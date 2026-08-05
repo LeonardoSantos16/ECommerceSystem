@@ -13,16 +13,17 @@ O objetivo central deste projeto foi testar na prática os conteúdos que consum
 
 ### 2. Escala Horizontal do Checkout (Evitando Conflito de Concorrência)
 * **O que foi feito:** Clonagem lógica da Checkout.API em duas instâncias em tempo de execução (Instancia 1 na porta 5056 e Instancia 2 na porta 5057). O tráfego do Gateway foi configurado para usar a política de balanceamento de carga RoundRobin.
-* **Solução de Compilação:** Para evitar o erro crítico de travamento de arquivos do compilador .NET (UnauthorizedAccessException no apphost.exe), os arquivos .csproj foram isolados configurando tags explícitas de caminhos de saída (BaseBaseIntermediateOutputPath e BaseOutputPath), permitindo builds em paralelo sem concorrência de disco.
+* **Solução de Compilação:** Os dois `.csproj` dividem a mesma pasta, então sem isolamento eles disputam `bin/`, `obj/` e o mesmo `launchSettings.json` — o que causava tanto o travamento de arquivos do compilador (`UnauthorizedAccessException` no `apphost.exe`) quanto colisão de porta no startup. O `ECommerce.Checkout.API.Instancia2.csproj` usa imports explícitos do SDK para conseguir definir `BaseIntermediateOutputPath` antes do import (`obj\Instancia2\`), mais `BaseOutputPath` (`bin\Instancia2\`) e `AppDesignerFolder` apontando para uma pasta `Properties2/` com o seu próprio perfil de execução na porta 5057.
 
 ### 3. Comunicação Reversa Baseada em Eventos (Stripe Webhook)
 * **O que foi feito:** Criação de um endpoint dedicado em Payment.API para receber o retorno assíncrono de operadoras de cartão.
 * **Por que usar Webhook em vez de APIs normais?** Evita o antipadrão de Polling (onde o sistema fica perguntando de 5 em 5 minutos se o pagamento foi aprovado). O sistema processa o pedido, libera a thread HTTP, e aguarda de forma reativa o Stripe bater de volta na nossa porta confirmando a transação. O endpoint foi criado nesta V1 para simular perfeitamente o recebimento de payloads reais de produção.
 
 ### 4. Resiliência no Pipeline de Mensageria (MassTransit & Kafka)
-Durante a integração síncrona do MassTransit com o Kafka, enfrentamos problemas de race conditions (quando o barramento tentava consumir de um tópico que o Kafka ainda não havia propagado os metadados locais). A arquitetura foi corrigida e estabilizada usando:
-* **MassTransitHostOptions:** Configurado com WaitUntilStarted = true para travar a inicialização do Kestrel. A API só abre as portas HTTP para receber requisições do Gateway após o driver garantir que a conexão com o broker está de pé.
-* **CreateIfMissing:** Configuração explícita nas especificações do TopicEndpoint, forçando o MassTransit a registrar a criação de partições e replication factors do payment-approved-topic em tempo de execução se o broker estiver limpo.
+Durante a integração do MassTransit com o Kafka apareceram race conditions: o barramento tentava consumir de um tópico cujos metadados o Kafka ainda não havia propagado localmente. As decisões atuais:
+* **`CreateIfMissing`:** configurado em todos os `TopicEndpoint`, com partições e replication factor explícitos. É o que resolve a race condition de fato: sem ele, um consumer que sobe antes do primeiro produce falha com `Unknown topic or partition`, e o `KafkaConnectionException` derruba o barramento inteiro — a API continua respondendo HTTP, mas o `ITopicProducer` deixa de resolver e todo request vira 500. O `KAFKA_AUTO_CREATE_TOPICS_ENABLE` do `docker-compose.yml` não cobre esse caso, porque só age no produce.
+* **`AutoOffsetReset.Earliest`** em todos os `TopicEndpoint`: um consumer novo (ou um restart com o grupo sem offset salvo) lê o tópico desde o início, o que garante que nenhum evento se perca durante uma subida fora de ordem. Efeito colateral esperado em dev: eventos de testes anteriores reaparecem nos logs a cada restart.
+* **MassTransit 8.x:** a v9 passou a exigir licença comercial e se recusa a inicializar o barramento sem ela. O projeto está fixado na 8.5.10 (Apache 2.0), cuja API para o uso aqui (`AddRider`, `UsingKafka`, `TopicEndpoint`, `AddProducer`) é idêntica.
 
 ### 5. Padrão Fan-Out de Consumo
 * **O que foi feito:** O evento PaymentApprovedEvent publicado pela API de pagamento é consumido simultaneamente por múltiplos serviços independentes.
@@ -34,8 +35,8 @@ Durante a integração síncrona do MassTransit com o Kafka, enfrentamos problem
 
 ## Stack Tecnológica Utilizada
 
-* **Runtime:** .NET 9 (C# 12)
-* **Mensageria:** Apache Kafka com abstração MassTransit
+* **Runtime:** .NET 10
+* **Mensageria:** Apache Kafka com abstração MassTransit 8.5.10
 * **Banco de Dados Transacional:** MongoDB (Driver oficial assíncrono para C#)
 * **Cache & Rate Limit:** Redis
 * **Reverse Proxy / Load Balancer:** YARP (Yet Another Reverse Proxy)
@@ -43,32 +44,50 @@ Durante a integração síncrona do MassTransit com o Kafka, enfrentamos problem
 
 ## Como Executar e Validar o Fluxo Ponta a Ponta
 
+**Pré-requisitos:** .NET SDK 10 e Docker.
+
 ### 1. Subir a Infraestrutura de Containers
 Certifique-se de que o Docker está rodando e execute o comando abaixo para subir o Kafka, MongoDB e Redis:
-```json
+```bash
 docker compose up -d
 ```
-### 2. Iniciar a Solution
-Configure o Visual Studio para rodar múltiplos projetos simultaneamente (*Multiple Startup Projects*):
 
-* ECommerce.Gateway
-* ECommerce.Checkout.API
-* ECommerce.Checkout.API.Instancia2
-* ECommerce.Payment.API
-* ECommerce.Notification.API
-* ECommerce.Inventory.API
+> **Atenção se você tiver MongoDB instalado nativamente:** o serviço nativo do Windows também escuta na 27017 e ganha das conexões a `localhost`, então as APIs gravam nele e o container fica ofuscado (o volume `mongo-data` nunca recebe nada). Para usar o container, pare o serviço nativo (`Stop-Service MongoDB`) ou remapeie a porta no `docker-compose.yml` e ajuste a connection string.
+
+### 2. Iniciar a Solution
+No Visual Studio, configure *Multiple Startup Projects* com os 6 projetos. Pela linha de comando, um terminal por serviço:
+
+```bash
+dotnet run --project ECommerce.Gateway
+dotnet run --project ECommerce.Checkout.API/ECommerce.Checkout.API.csproj
+dotnet run --project ECommerce.Checkout.API/ECommerce.Checkout.API.Instancia2.csproj
+dotnet run --project ECommerce.Payment.API
+dotnet run --project ECommerce.Inventory.API
+dotnet run --project Ecommerce.Notification.API
+```
+
+| Serviço | Porta |
+|---|---|
+| Gateway | 5000 |
+| Checkout — instância 1 | 5056 |
+| Checkout — instância 2 | 5057 |
+| Payment | 5095 |
+| Inventory | 5031 |
+| Notification | 5080 |
+| Kafka UI | 8080 |
+
+Todos os serviços rodam no perfil `http`. O Payment tem `UseHttpsRedirection` ativo: subindo-o no perfil `https`, o webhook proxiado pelo Gateway toma um 307 para a porta HTTPS que o YARP não segue.
 
 ### 3. Simular a Criação de um Pedido (Escrita)
 Dispare uma requisição `POST` para o Gateway criar o pedido inicial (o Gateway jogará a requisição em Round-Robin para uma das instâncias do Checkout, salvando no MongoDB com status `Pending`):
 
 * **URL:** `http://localhost:5000/api/checkout/orders`
-* **JSON:**
+* **JSON** (os campos batem com o record `Order`: `Id`, `CustomerId`, `TotalAmount`):
 ```json
 {
-  "orderId": "PEDIDO-ESTUDO-SYSTEM-DESIGN",
+  "id": "PEDIDO-ESTUDO-SYSTEM-DESIGN",
   "customerId": "leonardo_mendes",
-  "amount": 350.00,
-  "items": ["Teclado Mecânico", "Mouse Gamer"]
+  "totalAmount": 350.00
 }
 ```
 ### 4. Disparar o Webhook de Confirmação (Simulação Stripe)
@@ -89,3 +108,12 @@ URL: http://localhost:5000/api/payments/webhooks/stripe
 ### 5. Resultado nos Consoles
 
 Você verá todas as engrenagens rodando ao mesmo tempo: A API de pagamento processa o payload, publica no Kafka, os consumers do Checkout interceptam o evento e atualizam o status no MongoDB para APPROVED, enquanto os Workers de Notificação e Estoque processam suas respectivas regras de negócio em paralelo de forma totalmente desacoplada.
+
+O que confere que o fluxo fechou:
+
+* **Checkout:** `Pedido PEDIDO-ESTUDO-SYSTEM-DESIGN atualizado para o status: APPROVED.` Um `LogWarning` de "não foi encontrado" significa que o `Id` do pedido não bate com o `orderId` do webhook.
+* **Inventory** e **Notification:** cada um logando o consumo do mesmo evento, em paralelo.
+* **MongoDB:** o documento em `checkoutdb.orders` com `Status: "Approved"`.
+* **Kafka UI** (`http://localhost:8080`): os tópicos `order-created-topic` e `payment-approved-topic` com mensagens, e os 4 consumer groups registrados.
+
+> Todos os `TopicEndpoint` usam `AutoOffsetReset.Earliest`, então a cada restart os consumers releem o tópico desde o início. Eventos de testes anteriores reaparecem nos logs — é esperado. Note que o `PaymentApprovedConsumer` não é idempotente: no replay o update não encontra mudança a fazer e cai no `LogWarning`.
