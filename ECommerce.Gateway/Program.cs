@@ -1,45 +1,82 @@
 using Microsoft.AspNetCore.RateLimiting;
+using Serilog;
+using Serilog.Events;
 using System.Threading.RateLimiting;
 
-var builder = WebApplication.CreateBuilder(args);
+Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
 
-// Add services to the container.
-
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
-builder.Services.AddRateLimiter(options =>
+try
 {
-    options.AddFixedWindowLimiter("customPolicy", opt =>
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.Host.UseSerilog((context, services, configuration) =>
     {
-        opt.PermitLimit = 4;
-        opt.Window = TimeSpan.FromSeconds(12);
-        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        opt.QueueLimit = 2;
+        configuration.ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("ServiceName", "gateway");
     });
-});
 
-builder.Services.AddReverseProxy()
-    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+    // Add services to the container.
 
-var app = builder.Build();
+    builder.Services.AddControllers();
+    // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+    builder.Services.AddOpenApi();
+    builder.Services.AddHealthChecks();
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.AddFixedWindowLimiter("customPolicy", opt =>
+        {
+            opt.PermitLimit = 4;
+            opt.Window = TimeSpan.FromSeconds(12);
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 2;
+        });
+    });
 
-app.MapReverseProxy();
+    builder.Services.AddReverseProxy()
+        .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
+    var app = builder.Build();
+
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.GetLevel = (httpContext, elapsed, ex) =>
+        {
+            if (ex is not null || httpContext.Response.StatusCode > 499)
+                return LogEventLevel.Error;
+
+            if (httpContext.Request.Path.StartsWithSegments("/health"))
+                return LogEventLevel.Verbose;
+
+            return LogEventLevel.Information;
+        };
+    });
+
+    app.MapReverseProxy();
+
+    // Configure the HTTP request pipeline.
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+    }
+
+    app.UseRateLimiter();
+    app.UseHttpsRedirection();
+
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    app.MapHealthChecks("/health/live");
+
+    app.Run();
 }
-
-app.UseRateLimiter();
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
-
-app.MapHealthChecks("/health/live");
-
-app.Run();
+catch (Exception ex)
+{
+    Log.Fatal(ex, "Falha fatal no startup do Gateway");
+}
+finally
+{
+    Log.CloseAndFlush();
+}
