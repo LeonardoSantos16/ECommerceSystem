@@ -28,7 +28,7 @@ public class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
 
         if (!isNewOrder)
         {
-            _logger.LogWarning($"O pedido {orderId} já foi processado anteriormente e context {context.Message}");
+            _logger.LogInformation("O pedido {OrderId} já foi processado anteriormente. Ignorando.", orderId);
             return;
         }
 
@@ -36,11 +36,11 @@ public class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
         {
             await _circuitBreaker.ExecuteAsync(async () =>
             {
-                _logger.LogInformation("Iniciando pagamento do pedido {OrderId} no valor de {Value:C}", orderId, context.Message.TotalAmount);
+                _logger.LogInformation("Iniciando pagamento do pedido {OrderId} no valor de {TotalAmount:C}", orderId, context.Message.TotalAmount);
 
                 await Task.Delay(500);
 
-                _logger.LogInformation($"Pagamento confirmado com sucesso para o pedido {orderId}");
+                _logger.LogInformation("Pagamento confirmado com sucesso para o pedido {OrderId}", orderId);
 
             });
             await _paymentApprovedProducer.Produce(new PaymentApprovedEvent

@@ -15,12 +15,11 @@ namespace Ecommerce.Notification.API.Consumers
         {
             var message = context.Message;
 
-            _logger.LogInformation("==================================================");
-            _logger.LogInformation("📬 [Notification Service] Enviando e-mail para o cliente {CustomerId}", message.CustomerId);
-            _logger.LogInformation("📢 Olá! O seu pedido {OrderId} foi pago com sucesso em {Date}!", message.OrderId, message.ApprovedAt);
-            _logger.LogInformation("==================================================");
+            _logger.LogInformation("Enviando e-mail para o cliente {CustomerId} sobre o pedido {OrderId}", message.CustomerId, message.OrderId);
 
             await Task.Delay(500);
+
+            _logger.LogInformation("E-mail enviado: pedido {OrderId} pago com sucesso em {ApprovedAt}", message.OrderId, message.ApprovedAt);
         }
     }
 }

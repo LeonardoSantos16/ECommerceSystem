@@ -22,13 +22,12 @@ namespace ECommerce.Payment.API.Controllers
         [HttpPost("stripe")]
         public async Task<IActionResult> ReceiveStripeWebhook([FromBody] StripeWebhookPayload payload)
         {
-            _logger.LogInformation("==================================================");
-            _logger.LogInformation("📥 Webhook recebido do Stripe! Evento: {EventType}", payload.EventType);
-            _logger.LogInformation("==================================================");
+            _logger.LogInformation("Webhook recebido do Stripe! Evento: {EventType}", payload.EventType);
+     
 
             if (payload.EventType == "payment_intent.succeeded" && payload.Data.Status == "succeeded")
             {
-                _logger.LogInformation("✅ Pagamento confirmado via Webhook para o Pedido: {OrderId}", payload.Data.OrderId);
+                _logger.LogInformation("Pagamento confirmado via Webhook para o Pedido: {OrderId}", payload.Data.OrderId);
 
                 await _paymentApprovedProducer.Produce(new PaymentApprovedEvent
                 {
@@ -40,7 +39,7 @@ namespace ECommerce.Payment.API.Controllers
                 return Ok(new {Message = "Webhook recebido e processado com sucesso" });
             }
 
-            _logger.LogWarning("⚠️ Evento ignorado ou não tratado: {EventType}", payload.EventType);
+            _logger.LogWarning("Evento ignorado ou não tratado: {EventType}", payload.EventType);
             return BadRequest("Evento não suportado");
         }
     }

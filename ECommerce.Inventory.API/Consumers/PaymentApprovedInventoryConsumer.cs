@@ -16,10 +16,11 @@ namespace ECommerce.Inventory.API.Consumers
         {
             var message = context.Message;
 
-            _logger.LogInformation("📦 [Inventory Service] Iniciando baixa de stock para o pedido {OrderId}", message.OrderId);
-            _logger.LogInformation("✅ [Inventory Service] Stock atualizado com sucesso para o pedido {OrderId}!", message.OrderId);
+            _logger.LogInformation("Iniciando baixa de stock para o pedido {OrderId}", message.OrderId);
 
             await Task.Delay(300);
+
+            _logger.LogInformation("Stock atualizado com sucesso para o pedido {OrderId}", message.OrderId);
         }
     }
 }
