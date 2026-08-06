@@ -14,10 +14,16 @@ services:
       start_period: 20s
 
   redis:
-    image: redis:latest
+    image: redis:7.4
     container_name: ecommerce-redis
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
   
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
@@ -57,7 +63,7 @@ services:
       start_period: 30s
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2
     container_name: ecommerce-kafka-ui
     ports:
       - "8081:8080"
@@ -67,6 +73,27 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+  
+  # A porta 80 do container serve ingestao e UI: http://localhost:5341 atende os dois.
+  seq:
+    image: datalust/seq:2026.1
+    container_name: ecommerce-seq
+    ports:
+      - "5341:80"
+    environment:
+      ACCEPT_EULA: "Y"
+      # A partir do Seq 2026.1 o startup falha sem senha de admin ou este opt-out.
+      # So para dev local -- em qualquer ambiente compartilhado, usar SEQ_FIRSTRUN_ADMINPASSWORD.
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    volumes:
+      - seq-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   mongo-data:
+  seq-data:
