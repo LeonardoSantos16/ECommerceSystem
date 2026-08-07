@@ -1,29 +1,30 @@
 using Ecommerce.Contracts.Events;
 using ECommerce.Payment.API.Consumers;
-using HealthChecks.UI.Client;
+using Ecommerce.SharedKernel.Errors;
+using Ecommerce.SharedKernel.HealthChecks;
+using Ecommerce.SharedKernel.Observability;
 using MassTransit;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Polly;
 using Polly.CircuitBreaker;
 using Serilog;
-using Serilog.Events;
 using StackExchange.Redis;
 
 // Bootstrap logger: cobre falhas de startup antes do container de DI existir.
-// O UseSerilog abaixo troca o Log.Logger estatico pelo logger definitivo no Build().
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
+// O AddSerilogLogging abaixo troca o Log.Logger estatico pelo logger definitivo no Build().
+SerilogExtensions.CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) =>
+    builder.AddSerilogLogging("payment");
+
+    builder.AddGlobalExceptionHandling(map =>
     {
-        configuration.ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("ServiceName", "payment");
+        map.Map<RedisException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
+        map.Map<Confluent.Kafka.KafkaException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
+        map.Map<BrokenCircuitException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
     });
 
     var kafkaBootstrap = builder.Configuration["Kafka:BootstrapServers"]!;
@@ -127,19 +128,9 @@ try
 
     var app = builder.Build();
 
-    app.UseSerilogRequestLogging(options =>
-    {
-        options.GetLevel = (httpContext, elapsed, ex) =>
-        {
-            if (ex is not null || httpContext.Response.StatusCode > 499)
-                return LogEventLevel.Error;
+    app.UseGlobalExceptionHandling();
 
-            if (httpContext.Request.Path.StartsWithSegments("/health"))
-                return LogEventLevel.Verbose;
-
-            return LogEventLevel.Information;
-        };
-    });
+    app.UseRequestLogging();
 
     if (app.Environment.IsDevelopment())
     {
@@ -152,35 +143,7 @@ try
 
     app.MapControllers();
 
-    app.MapHealthChecks("/health/live", new HealthCheckOptions
-    {
-        Predicate = _ => false,
-        ResponseWriter = (ctx, _) => ctx.Response.WriteAsync("OK")
-    }).AllowAnonymous();
-
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("ready"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
-
-    app.MapHealthChecks("/health/dependencies", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("dependencies"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
+    app.MapDefaultHealthChecks();
 
     app.Run();
 }

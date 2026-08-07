@@ -1,26 +1,26 @@
 using Ecommerce.Contracts.Events;
 using ECommerce.Checkout.API.Consurmers;
-using HealthChecks.UI.Client;
+using Ecommerce.SharedKernel.Errors;
+using Ecommerce.SharedKernel.HealthChecks;
+using Ecommerce.SharedKernel.Observability;
 using MassTransit;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using MongoDB.Driver;
 using Serilog;
-using Serilog.Events;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
+SerilogExtensions.CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) =>
+    builder.AddSerilogLogging("checkout");
+
+    builder.AddGlobalExceptionHandling(map =>
     {
-        configuration.ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("ServiceName", "checkout");
+        map.Map<MongoException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
+        map.Map<Confluent.Kafka.KafkaException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
     });
 
     var mongoConnectionString = builder.Configuration.GetConnectionString("MongoDb");
@@ -97,19 +97,9 @@ try
 
     var app = builder.Build();
 
-    app.UseSerilogRequestLogging(options =>
-    {
-        options.GetLevel = (httpContext, elapsed, ex) =>
-        {
-            if (ex is not null || httpContext.Response.StatusCode > 499)
-                return LogEventLevel.Error;
+    app.UseGlobalExceptionHandling();
 
-            if (httpContext.Request.Path.StartsWithSegments("/health"))
-                return LogEventLevel.Verbose;
-
-            return LogEventLevel.Information;
-        };
-    });
+    app.UseRequestLogging();
 
     if (app.Environment.IsDevelopment())
     {
@@ -118,9 +108,12 @@ try
 
     app.MapPost("/api/checkout/orders", async (
         Order order,
+        HttpContext httpContext,
         IMongoDatabase db,
         ITopicProducer<OrderCreatedEvent> producer) =>
     {
+        httpContext.SetCorrelationId(order.Id);
+
         var collection = db.GetCollection<Order>("orders");
 
         await collection.InsertOneAsync(order);
@@ -136,37 +129,7 @@ try
         return Results.Accepted($"/api/checkout/orders/{order.Id}", order);
     });
 
-    app.MapHealthChecks("/health/live", new HealthCheckOptions
-    {
-        Predicate = _ => false,
-        ResponseWriter = (ctx, _) => ctx.Response.WriteAsync("OK")
-    }).AllowAnonymous();
-
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("ready"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
-
-    // O 503 aqui e para monitoracao -- nao tira instancia do balanceamento.
-    app.MapHealthChecks("/health/dependencies", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("dependencies"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
+    app.MapDefaultHealthChecks();
 
     app.Run();
 }

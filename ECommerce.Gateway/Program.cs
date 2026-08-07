@@ -1,21 +1,19 @@
+using Ecommerce.SharedKernel.Errors;
+using Ecommerce.SharedKernel.HealthChecks;
+using Ecommerce.SharedKernel.Observability;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
-using Serilog.Events;
 using System.Threading.RateLimiting;
 
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
+SerilogExtensions.CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) =>
-    {
-        configuration.ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("ServiceName", "gateway");
-    });
+    builder.AddSerilogLogging("gateway");
+
+    builder.AddGlobalExceptionHandling();
 
     // Add services to the container.
 
@@ -39,19 +37,9 @@ try
 
     var app = builder.Build();
 
-    app.UseSerilogRequestLogging(options =>
-    {
-        options.GetLevel = (httpContext, elapsed, ex) =>
-        {
-            if (ex is not null || httpContext.Response.StatusCode > 499)
-                return LogEventLevel.Error;
+    app.UseGlobalExceptionHandling();
 
-            if (httpContext.Request.Path.StartsWithSegments("/health"))
-                return LogEventLevel.Verbose;
-
-            return LogEventLevel.Information;
-        };
-    });
+    app.UseRequestLogging();
 
     app.MapReverseProxy();
 
@@ -68,7 +56,7 @@ try
 
     app.MapControllers();
 
-    app.MapHealthChecks("/health/live");
+    app.MapDefaultHealthChecks();
 
     app.Run();
 }

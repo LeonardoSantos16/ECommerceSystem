@@ -1,24 +1,23 @@
 using Ecommerce.Contracts.Events;
 using Ecommerce.Notification.API.Consumers;
-using HealthChecks.UI.Client;
+using Ecommerce.SharedKernel.Errors;
+using Ecommerce.SharedKernel.HealthChecks;
+using Ecommerce.SharedKernel.Observability;
 using MassTransit;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
-using Serilog.Events;
 
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
+SerilogExtensions.CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) =>
+    builder.AddSerilogLogging("notification");
+
+    builder.AddGlobalExceptionHandling(map =>
     {
-        configuration.ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("ServiceName", "notification");
+        map.Map<Confluent.Kafka.KafkaException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
     });
 
     var kafkaBootstrap = builder.Configuration["Kafka:BootstrapServers"]!;
@@ -80,19 +79,9 @@ try
 
     var app = builder.Build();
 
-    app.UseSerilogRequestLogging(options =>
-    {
-        options.GetLevel = (httpContext, elapsed, ex) =>
-        {
-            if (ex is not null || httpContext.Response.StatusCode > 499)
-                return LogEventLevel.Error;
+    app.UseGlobalExceptionHandling();
 
-            if (httpContext.Request.Path.StartsWithSegments("/health"))
-                return LogEventLevel.Verbose;
-
-            return LogEventLevel.Information;
-        };
-    });
+    app.UseRequestLogging();
 
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())
@@ -106,35 +95,7 @@ try
 
     app.MapControllers();
 
-    app.MapHealthChecks("/health/live", new HealthCheckOptions
-    {
-        Predicate = _ => false,
-        ResponseWriter = (ctx, _) => ctx.Response.WriteAsync("OK")
-    }).AllowAnonymous();
-
-    app.MapHealthChecks("/health/ready", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("ready"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
-
-    app.MapHealthChecks("/health/dependencies", new HealthCheckOptions
-    {
-        Predicate = c => c.Tags.Contains("dependencies"),
-        ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
-        ResultStatusCodes =
-        {
-            [HealthStatus.Healthy] = StatusCodes.Status200OK,
-            [HealthStatus.Degraded] = StatusCodes.Status200OK,
-            [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
-        }
-    }).AllowAnonymous();
+    app.MapDefaultHealthChecks();
 
     app.Run();
 }

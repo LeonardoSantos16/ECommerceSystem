@@ -1,5 +1,6 @@
 ﻿using Ecommerce.Contracts.Events;
 using ECommerce.Payment.API.DTOs;
+using Ecommerce.SharedKernel.Errors;
 using MassTransit;
 using Microsoft.AspNetCore.Mvc;
 namespace ECommerce.Payment.API.Controllers
@@ -23,10 +24,12 @@ namespace ECommerce.Payment.API.Controllers
         public async Task<IActionResult> ReceiveStripeWebhook([FromBody] StripeWebhookPayload payload)
         {
             _logger.LogInformation("Webhook recebido do Stripe! Evento: {EventType}", payload.EventType);
-     
+
 
             if (payload.EventType == "payment_intent.succeeded" && payload.Data.Status == "succeeded")
             {
+                HttpContext.SetCorrelationId(payload.Data.OrderId);
+
                 _logger.LogInformation("Pagamento confirmado via Webhook para o Pedido: {OrderId}", payload.Data.OrderId);
 
                 await _paymentApprovedProducer.Produce(new PaymentApprovedEvent
