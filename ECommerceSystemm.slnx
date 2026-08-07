@@ -9,4 +9,5 @@
   <Project Path="ECommerce.Inventory.API/ECommerce.Inventory.API.csproj" Id="6baf788f-5e45-4dc8-b352-7e2be8d4661c" />
   <Project Path="Ecommerce.Notification.API/Ecommerce.Notification.API.csproj" Id="a8056183-803a-4d58-b0f2-3cbe23a7bcff" />
   <Project Path="ECommerce.Payment.API/ECommerce.Payment.API.csproj" Id="0e0b70be-3e60-4a33-b142-eb699016fb7b" />
+  <Project Path="Ecommerce.SharedKernel/Ecommerce.SharedKernel.csproj" Id="be44d752-da30-400b-8dcd-565bc22544f2" />
 </Solution>
