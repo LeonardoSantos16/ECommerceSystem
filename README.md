@@ -1,14 +1,14 @@
-# ECommerceSystemm - Plataforma de Microsserviços Reativos
+# ECommerceSystem - Plataforma de Microsserviços Reativos
 <img width="1600" height="1140" alt="ecommerce_architecture_diagram" src="https://github.com/user-attachments/assets/45c0106e-500e-45b9-978c-7c6f64f2f501" />
 
-Este repositório contém a implementação de uma arquitetura de e-commerce baseada em microsserviços distribuídos, utilizando .NET 9, Apache Kafka como barramento de mensageria assíncrona, MongoDB como banco de dados transacional NoSQL e YARP (Yet Another Reverse Proxy) como API Gateway de borda.
+Este repositório contém a implementação de uma arquitetura de e-commerce baseada em microsserviços distribuídos, utilizando .NET 10, Apache Kafka como barramento de mensageria assíncrona, MongoDB como banco de dados transacional NoSQL e YARP (Yet Another Reverse Proxy) como API Gateway de borda.
 
 O objetivo central deste projeto foi testar na prática os conteúdos que consumi sobre System Design e microsserviços, simulando um sistema de e-commerce focado na parte de checkout. O projeto ainda está em desenvolvimento e, nas próximas etapas, irei implementar mais requisitos de negócio, testes e uma integração verdadeira com a API do Stripe.
 
 ## Componentes Implementados e Decisões de Engenharia
 
-### 1. Borda, Roteamento e Proteção (YARP Gateway & Redis)
-* **O que foi feito:** Centralização de todas as portas internas atrás do YARP rodando na porta 5000. Implementação de política customizada de controle de vazão (RateLimiterPolicy) integrada ao Redis.
+### 1. Borda, Roteamento e Proteção (YARP Gateway)
+* **O que foi feito:** Centralização de todas as portas internas atrás do YARP rodando na porta 5000. Implementação de política customizada de controle de vazão (RateLimiterPolicy) com janela fixa em memória. O contador hoje é global e por instância — particioná-lo por cliente e distribuí-lo no Redis está planejado para a fase de autenticação.
 * **Motivação de Negócio:** Proteger as APIs transacionais internas contra ataques de negação de serviço (DDoS) ou scripts maliciosos de scraping de preços. O Gateway gerencia o tráfego de forma transparente, distribuindo as requisições para os clusters corretos.
 
 ### 2. Escala Horizontal do Checkout (Evitando Conflito de Concorrência)
@@ -76,7 +76,7 @@ curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
 * **Runtime:** .NET 10
 * **Mensageria:** Apache Kafka com abstração MassTransit 8.5.10
 * **Banco de Dados Transacional:** MongoDB (Driver oficial assíncrono para C#)
-* **Cache & Rate Limit:** Redis
+* **Cache & Idempotência:** Redis (no Payment)
 * **Reverse Proxy / Load Balancer:** YARP (Yet Another Reverse Proxy)
 * **Arquitetura:** Event-Driven Architecture (EDA) / Microservices
 
