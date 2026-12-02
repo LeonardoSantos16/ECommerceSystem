@@ -1,4 +1,5 @@
-﻿using ECommerce.Checkout.API.Infrastructure.Context;
+﻿using ECommerce.Checkout.API.Domain.Orders.Aggregate;
+using ECommerce.Checkout.API.Infrastructure.Context;
 using Ecommerce.Contracts.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -18,28 +19,31 @@ namespace ECommerce.Checkout.API.Consurmers
 
         public async Task Consume(ConsumeContext<PaymentApprovedEvent> context)
         {
-            var orderId = context.Message.OrderId;
-
-            var updated = await _db.Orders
-                .Where(o => o.Id == orderId && o.Status == "Pending")
-                .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, "Approved"), context.CancellationToken);
-
-            if (updated > 0)
+            if (!Guid.TryParse(context.Message.OrderId, out var orderId))
             {
-                _logger.LogInformation("Pedido {OrderId} atualizado para o status: APPROVED.", orderId);
+                _logger.LogWarning("Evento de pagamento com OrderId invalido: {OrderId}. Evento ignorado.", context.Message.OrderId);
                 return;
             }
 
-            var exists = await _db.Orders.AnyAsync(o => o.Id == orderId, context.CancellationToken);
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, context.CancellationToken);
 
-            if (exists)
-            {
-                _logger.LogInformation("Pedido {OrderId} ja estava aprovado. Evento ignorado.", orderId);
-            }
-            else
+            if (order is null)
             {
                 _logger.LogWarning("Pedido {OrderId} não foi encontrado para atualização de status.", orderId);
+                return;
             }
+
+            if (order.Status == StatusOrder.Paid)
+            {
+                _logger.LogInformation("Pedido {OrderId} ja estava pago. Evento ignorado.", orderId);
+                return;
+            }
+
+            order.MarkAsPaid();
+
+            await _db.SaveChangesAsync(context.CancellationToken);
+
+            _logger.LogInformation("Pedido {OrderId} atualizado para o status: {Status}.", orderId, order.Status);
         }
     }
 }

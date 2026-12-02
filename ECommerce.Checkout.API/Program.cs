@@ -1,15 +1,19 @@
 using Ecommerce.Contracts.Events;
+using ECommerce.BuildingBlocks.Domain;
 using ECommerce.Checkout.API.Consurmers;
+using ECommerce.Checkout.API.Domain.Orders.Aggregate;
+using ECommerce.Checkout.API.Domain.Orders.ValueObject;
+using ECommerce.Checkout.API.DTOs;
 using ECommerce.Checkout.API.Infrastructure.Context;
 using Ecommerce.SharedKernel.Errors;
 using Ecommerce.SharedKernel.HealthChecks;
 using Ecommerce.SharedKernel.Observability;
 using MassTransit;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 using Serilog;
-using static ECommerce.Checkout.API.DTOs.Contracts;
 SerilogExtensions.CreateBootstrapLogger();
 
 try
@@ -23,7 +27,7 @@ try
         // A ordem importa: PostgresException herda de NpgsqlException, entao a
         // violacao de unicidade precisa ser resolvida antes da regra de indisponibilidade.
         map.Map(ex => ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
-            ? new ExceptionMapping(StatusCodes.Status409Conflict, "Conflict", "Ja existe um pedido com este Id.")
+            ? new ExceptionMapping(StatusCodes.Status409Conflict, "Conflict", "O registro viola uma restricao de unicidade.")
             : null);
 
         // So falha de conexao/IO vira 503. PostgresException e erro devolvido pelo
@@ -127,28 +131,78 @@ try
     }
 
     app.MapPost("/api/checkout/orders", async (
-        Order order,
+        CreateOrderRequest request,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
         HttpContext httpContext,
         CheckoutDbContext db,
-        ITopicProducer<OrderCreatedEvent> producer) =>
+        ITopicProducer<OrderCreatedEvent> producer,
+        CancellationToken cancellationToken) =>
     {
-        httpContext.SetCorrelationId(order.Id);
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Bad Request",
+                detail: "O header Idempotency-Key e obrigatorio.");
+        }
 
-        order = order with { Status = "Pending" };
+        idempotencyKey = idempotencyKey.Trim();
+
+        var existing = await FindByIdempotencyKeyAsync(db, request.CustomerId, idempotencyKey, cancellationToken);
+        if (existing is not null)
+        {
+            return AcceptedOrder(existing);
+        }
+
+        var address = request.ShippingAddress
+            ?? throw new DomainValidationException(nameof(request.ShippingAddress), "O endereco de entrega e obrigatorio.");
+
+        var order = Order.Create(
+            request.CustomerId,
+            idempotencyKey,
+            ShippingAddress.Create(address.ZipCode, address.Street, address.Number, address.District, address.City, address.State),
+            (request.Items ?? []).Select(i => OrderItem.Create(i.ProductId, i.ProductName, i.UnitAmountInCents, i.Quantity)));
+
+        httpContext.SetCorrelationId(order.Id.ToString());
 
         db.Orders.Add(order);
-        await db.SaveChangesAsync();
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            db.ChangeTracker.Clear();
+
+            var winner = await FindByIdempotencyKeyAsync(db, request.CustomerId, idempotencyKey, cancellationToken);
+            if (winner is null)
+            {
+                throw;
+            }
+
+            return AcceptedOrder(winner);
+        }
 
         await producer.Produce(new OrderCreatedEvent
         {
-            OrderId = order.Id,
-            CustomerId = order.CustomerId,
-            TotalAmount = order.TotalAmount,
-            CreatedAt = DateTime.UtcNow
-        });
+            OrderId = order.Id.ToString(),
+            CustomerId = order.CustomerId.ToString(),
+            TotalAmount = order.TotalAmountInCents / 100m,
+            CreatedAt = order.CreatedAt
+        }, cancellationToken);
 
-        return Results.Accepted($"/api/checkout/orders/{order.Id}", order);
+        return AcceptedOrder(order);
     });
+
+    static Task<Order?> FindByIdempotencyKeyAsync(
+        CheckoutDbContext db, Guid customerId, string idempotencyKey, CancellationToken cancellationToken)
+        => db.Orders
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.CustomerId == customerId && o.IdempotencyKey == idempotencyKey, cancellationToken);
+
+    static IResult AcceptedOrder(Order order)
+        => Results.Accepted($"/api/checkout/orders/{order.Id}", OrderResponse.From(order));
 
     app.MapDefaultHealthChecks();
 
