@@ -1,17 +1,21 @@
 services:
-  mongodb:
-    image: mongo:8
-    container_name: ecommerce-mongodb
+  postgres:
+    image: postgres:17
+    container_name: ecommerce-postgres
     ports:
-      - "27017:27017"
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+      POSTGRES_DB: checkoutdb
     volumes:
-      - mongo-data:/data/db
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD-SHELL", "pg_isready -U checkout -d checkoutdb"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 10s
 
   redis:
     image: redis:7.4
@@ -95,5 +99,5 @@ services:
       start_period: 20s
 
 volumes:
-  mongo-data:
+  postgres-data:
   seq-data:

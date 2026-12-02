@@ -1,11 +1,13 @@
 using Ecommerce.Contracts.Events;
 using ECommerce.Checkout.API.Consurmers;
+using ECommerce.Checkout.API.Data;
 using Ecommerce.SharedKernel.Errors;
 using Ecommerce.SharedKernel.HealthChecks;
 using Ecommerce.SharedKernel.Observability;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using MongoDB.Driver;
+using Npgsql;
 using Serilog;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
@@ -19,27 +21,46 @@ try
 
     builder.AddGlobalExceptionHandling(map =>
     {
-        map.Map<MongoException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
+        // A ordem importa: PostgresException herda de NpgsqlException, entao a
+        // violacao de unicidade precisa ser resolvida antes da regra de indisponibilidade.
+        map.Map(ex => ex is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
+            ? new ExceptionMapping(StatusCodes.Status409Conflict, "Conflict", "Ja existe um pedido com este Id.")
+            : null);
+
+        // So falha de conexao/IO vira 503. PostgresException e erro devolvido pelo
+        // servidor (constraint, SQL invalido) -- o banco esta de pe, entao cai no 500.
+        // O EF embrulha a falha de conexao (DbUpdateException no SaveChanges,
+        // InvalidOperationException "transient failure" nas queries), por isso a busca na cadeia.
+        map.Map(ex =>
+        {
+            for (var inner = ex; inner is not null; inner = inner.InnerException)
+            {
+                if (inner is NpgsqlException)
+                {
+                    return inner is PostgresException
+                        ? null
+                        : new ExceptionMapping(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
+                }
+            }
+
+            return null;
+        });
+
         map.Map<Confluent.Kafka.KafkaException>(StatusCodes.Status503ServiceUnavailable, "Service Unavailable");
     });
 
-    var mongoConnectionString = builder.Configuration.GetConnectionString("MongoDb");
-    var mongoDatabaseName = builder.Configuration["MongoDb:Database"]!;
+    var postgresConnectionString = builder.Configuration.GetConnectionString("Postgres")!;
     var kafkaBootstrap = builder.Configuration["Kafka:BootstrapServers"]!;
 
-    var mongoClient = new MongoClient(mongoConnectionString);
-    var database = mongoClient.GetDatabase(mongoDatabaseName);
-
-    builder.Services.AddSingleton(database);
-    builder.Services.AddSingleton<IMongoClient>(mongoClient);
+    builder.Services.AddDbContextPool<CheckoutDbContext>(options =>
+        options.UseNpgsql(postgresConnectionString));
 
     builder.Services.AddOpenApi();
 
     builder.Services.AddHealthChecks()
-        .AddMongoDb(
-            clientFactory: sp => sp.GetRequiredService<IMongoClient>(),
-            databaseNameFactory: _ => mongoDatabaseName,
-            name: "mongodb",
+        .AddNpgSql(
+            connectionString: postgresConnectionString,
+            name: "postgres",
             failureStatus: HealthStatus.Unhealthy,
             tags: ["ready", "db"],
             timeout: TimeSpan.FromSeconds(2))
@@ -109,14 +130,15 @@ try
     app.MapPost("/api/checkout/orders", async (
         Order order,
         HttpContext httpContext,
-        IMongoDatabase db,
+        CheckoutDbContext db,
         ITopicProducer<OrderCreatedEvent> producer) =>
     {
         httpContext.SetCorrelationId(order.Id);
 
-        var collection = db.GetCollection<Order>("orders");
+        order = order with { Status = "Pending" };
 
-        await collection.InsertOneAsync(order);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
 
         await producer.Produce(new OrderCreatedEvent
         {
@@ -133,7 +155,9 @@ try
 
     app.Run();
 }
-catch (Exception ex)
+// HostAbortedException e como o `dotnet ef` interrompe o host em design time
+// para extrair o DbContext -- nao e falha de startup.
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Falha fatal no startup do Checkout");
 }

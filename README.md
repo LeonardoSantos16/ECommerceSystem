@@ -1,7 +1,7 @@
 # ECommerceSystem - Plataforma de Microsserviços Reativos
 <img width="1600" height="1140" alt="ecommerce_architecture_diagram" src="https://github.com/user-attachments/assets/45c0106e-500e-45b9-978c-7c6f64f2f501" />
 
-Este repositório contém a implementação de uma arquitetura de e-commerce baseada em microsserviços distribuídos, utilizando .NET 10, Apache Kafka como barramento de mensageria assíncrona, MongoDB como banco de dados transacional NoSQL e YARP (Yet Another Reverse Proxy) como API Gateway de borda.
+Este repositório contém a implementação de uma arquitetura de e-commerce baseada em microsserviços distribuídos, utilizando .NET 10, Apache Kafka como barramento de mensageria assíncrona, PostgreSQL (via EF Core) como banco de dados transacional e YARP (Yet Another Reverse Proxy) como API Gateway de borda.
 
 O objetivo central deste projeto foi testar na prática os conteúdos que consumi sobre System Design e microsserviços, simulando um sistema de e-commerce focado na parte de checkout. O projeto ainda está em desenvolvimento e, nas próximas etapas, irei implementar mais requisitos de negócio, testes e uma integração verdadeira com a API do Stripe.
 
@@ -42,13 +42,13 @@ São três perguntas diferentes, e juntá-las num endpoint só é o que produz d
 
 | Serviço | `/health/ready` | `/health/dependencies` |
 |---|---|---|
-| Checkout ×2 | `mongodb`, `kafka` | `masstransit` |
+| Checkout ×2 | `postgres`, `kafka` | `masstransit` |
 | Payment | `kafka` | `redis`, `masstransit` |
 | Inventory / Notification | — vazio, responde `200` sempre | `kafka`, `masstransit` |
 
 O Redis do Payment é o caso que explica a regra. Ele não está no caminho de request nenhum: o `WebhookController` injeta só o `ITopicProducer`, e o Redis aparece no `OrderCreatedConsumer` como chave de idempotência. Se o Redis cair, o webhook continua sendo atendido normalmente — o que quebra é o consumo assíncrono. Colocá-lo em `ready` diria "não me mande tráfego", tirando de serviço uma API que está funcionando; e contradiria o `AbortOnConnectFail = false` do multiplexer, que existe justamente para a aplicação não parar por causa do cache. Ele fica em `dependencies`, com `Unhealthy` — porque é falha real e precisa de alarme, só não é falha de atendimento. O Kafka do Payment é o oposto: o webhook produz o evento dentro do `POST`, então sem broker ele não atende, e por isso gate a readiness.
 
-* **Por que o YARP sonda `/health/live` e não `/health/ready`:** sondar readiness parece mais rigoroso, mas com Kafka ou Mongo fora as duas instâncias do Checkout reprovariam juntas, o cluster ficaria sem destino saudável e o Gateway passaria a devolver `503` para *todo* o tráfego — transformando uma degradação parcial em queda total. Sondando liveness, uma instância morta sai do balanceamento e uma instância viva com dependência degradada continua servindo o que consegue.
+* **Por que o YARP sonda `/health/live` e não `/health/ready`:** sondar readiness parece mais rigoroso, mas com Kafka ou Postgres fora as duas instâncias do Checkout reprovariam juntas, o cluster ficaria sem destino saudável e o Gateway passaria a devolver `503` para *todo* o tráfego — transformando uma degradação parcial em queda total. Sondando liveness, uma instância morta sai do balanceamento e uma instância viva com dependência degradada continua servindo o que consegue.
 * **Efeito colateral bom:** como `/health/live` não roda check nenhum, as sondagens do YARP **não produzem nenhuma mensagem Kafka** — verificado com o offset do `healthchecks-topic` parado durante as sondagens.
 * **Kafka é checado por duas vias:** o `AspNetCore.HealthChecks.Kafka` valida a escrita no broker produzindo uma mensagem num tópico dedicado; o `masstransit` — registrado automaticamente pelo `AddMassTransit` — reporta o estado de cada endpoint do barramento e pega o caso do *consumer* faultado, que o produce isolado não detecta. Foi exatamente esse o modo de falha real, e é por isso que o bus não leva `MinimalFailureStatus`: limitar a severidade o impediria de reportar `Unhealthy` justo no cenário que interessa. Quem o mantém fora do gate é a tag `dependencies`, não um teto de severidade.
 * **Janela de detecção:** `ConsecutiveFailures` com threshold 3 e intervalo de 10s significa até 30s até uma instância morta sair do balanceamento. Requisições nessa janela ainda podem falhar; diminuir o intervalo reduz a janela ao custo de mais sondagens.
@@ -56,7 +56,7 @@ O Redis do Payment é o caso que explica a regra. Ele não está no caminho de r
 Os endpoints não são expostos pelo Gateway — o YARP sonda os destinos diretamente, e não publicar o estado da infra evita vazar qual dependência está fora. Para inspecionar, consulte direto a porta do serviço:
 
 ```bash
-curl http://localhost:5056/health/ready          # Checkout: mongodb, kafka
+curl http://localhost:5056/health/ready          # Checkout: postgres, kafka
 curl http://localhost:5095/health/ready          # Payment:  kafka
 curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
 ```
@@ -65,7 +65,7 @@ curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
 
 ### 6. Padrão Fan-Out de Consumo
 * **O que foi feito:** O evento PaymentApprovedEvent publicado pela API de pagamento é consumido simultaneamente por múltiplos serviços independentes.
-    * Duas instâncias do Checkout dividem a carga via Consumer Group único (checkout-service-group) para atualizar o status do pedido no MongoDB para APPROVED.
+    * Duas instâncias do Checkout dividem a carga via Consumer Group único (checkout-service-group) para atualizar o status do pedido no PostgreSQL para APPROVED.
     * A Notification.API (Background Worker) captura o evento para simular o disparo de e-mails/alertas ao cliente.
     * A Inventory.API (Background Worker) captura o mesmo evento de forma isolada para computar a baixa de mercadorias.
 
@@ -75,7 +75,7 @@ curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
 
 * **Runtime:** .NET 10
 * **Mensageria:** Apache Kafka com abstração MassTransit 8.5.10
-* **Banco de Dados Transacional:** MongoDB (Driver oficial assíncrono para C#)
+* **Banco de Dados Transacional:** PostgreSQL 17 com Entity Framework Core 10 (Npgsql)
 * **Cache & Idempotência:** Redis (no Payment)
 * **Reverse Proxy / Load Balancer:** YARP (Yet Another Reverse Proxy)
 * **Arquitetura:** Event-Driven Architecture (EDA) / Microservices
@@ -85,12 +85,19 @@ curl http://localhost:5031/health/dependencies   # Inventory: kafka, masstransit
 **Pré-requisitos:** .NET SDK 10 e Docker.
 
 ### 1. Subir a Infraestrutura de Containers
-Certifique-se de que o Docker está rodando e execute o comando abaixo para subir o Kafka, MongoDB e Redis:
+Certifique-se de que o Docker está rodando e execute o comando abaixo para subir o Kafka, PostgreSQL e Redis:
 ```bash
 docker compose up -d
 ```
 
-> **Atenção se você tiver MongoDB instalado nativamente:** o serviço nativo do Windows também escuta na 27017 e ganha das conexões a `localhost`, então as APIs gravam nele e o container fica ofuscado (o volume `mongo-data` nunca recebe nada). Para usar o container, pare o serviço nativo (`Stop-Service MongoDB`) ou remapeie a porta no `docker-compose.yml` e ajuste a connection string.
+Em seguida, aplique as migrations do Checkout (requer `dotnet tool install -g dotnet-ef`):
+```bash
+dotnet ef database update --project ECommerce.Checkout.API/ECommerce.Checkout.API.csproj
+```
+
+As migrations **não** rodam no startup de propósito: as duas instâncias do Checkout subiriam ao mesmo tempo e disputariam a mesma migração. Aplicar o schema é um passo separado do deploy.
+
+> **Atenção se você tiver PostgreSQL instalado nativamente:** um serviço nativo escutando na 5432 ganha das conexões a `localhost`, e as APIs passam a gravar nele em vez do container. Pare o serviço nativo ou remapeie a porta no `docker-compose.yml` e ajuste a connection string.
 
 ### 2. Iniciar a Solution
 No Visual Studio, configure *Multiple Startup Projects* com os 6 projetos. Pela linha de comando, um terminal por serviço:
@@ -117,7 +124,7 @@ dotnet run --project Ecommerce.Notification.API
 Todos os serviços rodam no perfil `http`. O Payment tem `UseHttpsRedirection` ativo: subindo-o no perfil `https`, o webhook proxiado pelo Gateway toma um 307 para a porta HTTPS que o YARP não segue.
 
 ### 3. Simular a Criação de um Pedido (Escrita)
-Dispare uma requisição `POST` para o Gateway criar o pedido inicial (o Gateway jogará a requisição em Round-Robin para uma das instâncias do Checkout, salvando no MongoDB com status `Pending`):
+Dispare uma requisição `POST` para o Gateway criar o pedido inicial (o Gateway jogará a requisição em Round-Robin para uma das instâncias do Checkout, salvando no PostgreSQL com status `Pending`):
 
 * **URL:** `http://localhost:5000/api/checkout/orders`
 * **JSON** (os campos batem com o record `Order`: `Id`, `CustomerId`, `TotalAmount`):
@@ -145,13 +152,13 @@ URL: http://localhost:5000/api/payments/webhooks/stripe
 ```
 ### 5. Resultado nos Consoles
 
-Você verá todas as engrenagens rodando ao mesmo tempo: A API de pagamento processa o payload, publica no Kafka, os consumers do Checkout interceptam o evento e atualizam o status no MongoDB para APPROVED, enquanto os Workers de Notificação e Estoque processam suas respectivas regras de negócio em paralelo de forma totalmente desacoplada.
+Você verá todas as engrenagens rodando ao mesmo tempo: A API de pagamento processa o payload, publica no Kafka, os consumers do Checkout interceptam o evento e atualizam o status no PostgreSQL para APPROVED, enquanto os Workers de Notificação e Estoque processam suas respectivas regras de negócio em paralelo de forma totalmente desacoplada.
 
 O que confere que o fluxo fechou:
 
 * **Checkout:** `Pedido PEDIDO-ESTUDO-SYSTEM-DESIGN atualizado para o status: APPROVED.` Um `LogWarning` de "não foi encontrado" significa que o `Id` do pedido não bate com o `orderId` do webhook.
 * **Inventory** e **Notification:** cada um logando o consumo do mesmo evento, em paralelo.
-* **MongoDB:** o documento em `checkoutdb.orders` com `Status: "Approved"`.
+* **PostgreSQL:** a linha em `checkoutdb.orders` com `status = 'Approved'` (`docker exec ecommerce-postgres psql -U checkout -d checkoutdb -c "select * from orders"`).
 * **Kafka UI** (`http://localhost:8081`): os tópicos `order-created-topic` e `payment-approved-topic` com mensagens, e os 4 consumer groups registrados.
 
-> Todos os `TopicEndpoint` usam `AutoOffsetReset.Earliest`, então a cada restart os consumers releem o tópico desde o início. Eventos de testes anteriores reaparecem nos logs — é esperado. Note que o `PaymentApprovedConsumer` não é idempotente: no replay o update não encontra mudança a fazer e cai no `LogWarning`.
+> Todos os `TopicEndpoint` usam `AutoOffsetReset.Earliest`, então a cada restart os consumers releem o tópico desde o início. Eventos de testes anteriores reaparecem nos logs — é esperado. O `PaymentApprovedConsumer` é idempotente: o `UPDATE` só afeta pedidos em `Pending`, então no replay ele loga `já estava aprovado` e segue.
