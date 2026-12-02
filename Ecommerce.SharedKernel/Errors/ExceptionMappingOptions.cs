@@ -1,3 +1,4 @@
+using ECommerce.BuildingBlocks.Domain;
 using Microsoft.AspNetCore.Http;
 
 namespace Ecommerce.SharedKernel.Errors;
@@ -25,6 +26,11 @@ public sealed class ExceptionMappingOptions
         if (exception is DomainException domain)
         {
             return new ExceptionMapping(domain.Status, domain.Title, domain.Message);
+        }
+
+        if (exception is DomainValidationException validation)
+        {
+            return new ExceptionMapping(StatusCodes.Status422UnprocessableEntity, "Validation Error", validation.Message);
         }
 
         foreach (var rule in _rules)
