@@ -1,6 +1,6 @@
 using Ecommerce.Contracts.Events;
 using ECommerce.Checkout.API.Consurmers;
-using ECommerce.Checkout.API.Data;
+using ECommerce.Checkout.API.Infrastructure.Context;
 using Ecommerce.SharedKernel.Errors;
 using Ecommerce.SharedKernel.HealthChecks;
 using Ecommerce.SharedKernel.Observability;

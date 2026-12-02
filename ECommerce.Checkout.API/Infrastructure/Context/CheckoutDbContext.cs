@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using static ECommerce.Checkout.API.DTOs.Contracts;
 
-namespace ECommerce.Checkout.API.Data;
+namespace ECommerce.Checkout.API.Infrastructure.Context;
 
 public sealed class CheckoutDbContext(DbContextOptions<CheckoutDbContext> options) : DbContext(options)
 {

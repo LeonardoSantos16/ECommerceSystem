@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Checks — ECommerceSystem</title>
+<style>
+:root{
+  --ground:#F7F9F9;
+  --surface:#FFFFFF;
+  --ink:#12232B;
+  --ink-soft:#33474F;
+  --muted:#5E7078;
+  --accent:#0E6E7A;
+  --accent-deep:#0A525B;
+  --accent-soft:#E6F0F1;
+  --signal:#8E5A10;
+  --signal-soft:#FBF2E2;
+  --line:#DBE3E4;
+  --line-strong:#B4C3C6;
+
+  --font-display:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --font-body:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --font-mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono","Courier New",monospace;
+
+  --measure:69ch;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html{-webkit-text-size-adjust:100%}
+
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16.5px;
+  line-height:1.62;
+  text-rendering:optimizeLegibility;
+}
+
+.sheet{
+  max-width:940px;
+  margin:0 auto;
+  padding:56px 40px 80px;
+  background:var(--surface);
+}
+
+/* ---------- capa ---------- */
+
+.cover{
+  border-bottom:2px solid var(--ink);
+  padding-bottom:28px;
+  margin-bottom:44px;
+}
+
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 14px;
+}
+
+h1{
+  font-family:var(--font-display);
+  font-size:37px;
+  line-height:1.12;
+  font-weight:700;
+  letter-spacing:-.021em;
+  text-wrap:balance;
+  margin:0 0 12px;
+  color:var(--ink);
+}
+
+.subtitle{
+  font-size:18px;
+  color:var(--ink-soft);
+  max-width:var(--measure);
+  margin:0 0 24px;
+}
+
+.meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 30px;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  letter-spacing:.03em;
+  color:var(--muted);
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.meta b{color:var(--ink);font-weight:600}
+
+/* ---------- seções ---------- */
+
+section{margin-bottom:46px}
+
+h2{
+  font-family:var(--font-display);
+  font-size:24px;
+  font-weight:680;
+  letter-spacing:-.014em;
+  line-height:1.22;
+  text-wrap:balance;
+  margin:0 0 6px;
+  padding-bottom:9px;
+  border-bottom:1px solid var(--line-strong);
+}
+
+h3{
+  font-family:var(--font-display);
+  font-size:16.5px;
+  font-weight:660;
+  letter-spacing:-.006em;
+  margin:30px 0 8px;
+  color:var(--ink);
+}
+
+h4{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:24px 0 8px;
+}
+
+p{margin:0 0 13px;max-width:var(--measure)}
+.lede{font-size:17.5px;color:var(--ink-soft)}
+
+ul,ol{margin:0 0 14px;padding-left:1.15em;max-width:var(--measure)}
+li{margin-bottom:8px}
+li>ul,li>ol{margin-top:8px;margin-bottom:4px}
+
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+
+a{color:var(--accent-deep);text-decoration-thickness:1px;text-underline-offset:2px}
+
+code{
+  font-family:var(--font-mono);
+  font-size:.855em;
+  background:var(--accent-soft);
+  color:var(--accent-deep);
+  padding:.1em .26em;
+  border-radius:3px;
+  word-break:break-word;
+}
+
+pre{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  line-height:1.55;
+  background:var(--ink);
+  color:#DCE9EA;
+  padding:16px 18px;
+  border-radius:5px;
+  overflow-x:auto;
+  margin:0 0 16px;
+  white-space:pre;
+}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+
+/* ---------- marcador de núcleo ---------- */
+
+.core{
+  display:inline-block;
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:#FFF;
+  background:var(--signal);
+  padding:.2em .5em .22em;
+  border-radius:3px;
+  vertical-align:.14em;
+  white-space:nowrap;
+}
+h2 .core,h3 .core{margin-left:8px}
+
+/* ---------- callouts ---------- */
+
+.note{
+  border-left:3px solid var(--signal);
+  background:var(--signal-soft);
+  padding:15px 18px 3px;
+  margin:0 0 18px;
+  border-radius:0 4px 4px 0;
+  max-width:var(--measure);
+}
+.note.wide{max-width:none}
+.note p:last-child{margin-bottom:12px}
+.note-label{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--signal);
+  margin:0 0 6px;
+}
+.note table{margin-top:12px;margin-bottom:14px}
+
+.note--accent{border-left-color:var(--accent);background:var(--accent-soft)}
+.note--accent .note-label{color:var(--accent-deep)}
+
+/* ---------- tabelas ---------- */
+
+.scroll{overflow-x:auto;margin:0 0 20px}
+
+table{
+  border-collapse:collapse;
+  width:100%;
+  font-family:var(--font-display);
+  font-size:13px;
+  line-height:1.46;
+}
+
+th{
+  text-align:left;
+  font-weight:650;
+  font-size:10.5px;
+  font-family:var(--font-mono);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1.5px solid var(--line-strong);
+  padding:0 12px 8px 0;
+  vertical-align:bottom;
+}
+th:last-child,td:last-child{padding-right:0}
+
+td{
+  border-bottom:1px solid var(--line);
+  padding:10px 12px 10px 0;
+  vertical-align:top;
+  color:var(--ink-soft);
+}
+td strong{color:var(--ink)}
+tbody tr:last-child td{border-bottom:none}
+
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:var(--font-mono);font-size:11.5px;white-space:nowrap}
+
+/* ---------- lista de achados ---------- */
+
+.findings{list-style:none;padding:0;max-width:none;counter-reset:f}
+.findings>li{
+  counter-increment:f;
+  position:relative;
+  padding-left:38px;
+  margin-bottom:16px;
+  max-width:var(--measure);
+}
+.findings>li::before{
+  content:counter(f,decimal-leading-zero);
+  position:absolute;
+  left:0;
+  top:.16em;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--accent);
+  letter-spacing:.02em;
+}
+
+/* ---------- fluxo / diagrama textual ---------- */
+
+.flow{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  line-height:1.85;
+  background:var(--accent-soft);
+  border:1px solid #C5DDDF;
+  border-radius:5px;
+  padding:16px 18px;
+  overflow-x:auto;
+  margin:0 0 18px;
+  color:var(--accent-deep);
+  white-space:pre;
+}
+
+/* ---------- rodapé ---------- */
+
+.colophon{
+  border-top:1px solid var(--line-strong);
+  padding-top:16px;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.6;
+}
+
+/* ---------- impressão ---------- */
+
+@page{size:A4;margin:17mm 15mm 19mm}
+
+@media print{
+  html,body{background:#fff}
+  body{font-size:10.4pt;line-height:1.5}
+  .sheet{max-width:none;margin:0;padding:0;background:#fff}
+
+  h1{font-size:24pt}
+  .subtitle{font-size:11.5pt}
+  h2{font-size:14.5pt;break-after:avoid}
+  h3{font-size:11.5pt;break-after:avoid;margin-top:16pt}
+  h4{break-after:avoid}
+  p,li{orphans:3;widows:3}
+
+  section{margin-bottom:20pt;break-inside:auto}
+  section.pagebreak{break-before:page}
+
+  table,pre,.note,.flow,figure{break-inside:avoid}
+  tr{break-inside:avoid}
+  thead{display:table-header-group}
+
+  table{font-size:8.6pt}
+  pre{font-size:8.2pt;background:#F2F5F5;color:#12232B;border:1px solid var(--line)}
+  .flow{font-size:8.4pt}
+
+  a{color:var(--ink);text-decoration:none}
+  .scroll{overflow:visible}
+
+  .core{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    border:1px solid var(--signal);
+  }
+  .note,.flow{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<header class="cover">
+  <p class="eyebrow">Documento de engenharia · Decisões e evidências</p>
+  <h1>Health Checks — separar o que gate do que só sinaliza</h1>
+  <p class="subtitle">Como o ECommerceSystem passou de um endpoint que mentia para três endpoints que respondem perguntas diferentes — e por que o critério de decisão importa mais que a biblioteca.</p>
+  <ul class="meta">
+    <li><b>Autor</b> Leonardo Santos</li>
+    <li><b>Stack</b> .NET 10 · MassTransit 8.5.10 · Kafka · MongoDB · Redis · YARP 2.3</li>
+    <li><b>Pacotes</b> AspNetCore.HealthChecks.* 9.0.0</li>
+    <li><b>Status</b> implementado e verificado em runtime</li>
+  </ul>
+</header>
+
+<section>
+  <h2>O problema que motivou</h2>
+
+  <p class="lede">O sistema tinha um health check. Ele respondia <code>200 OK</code> com a porta que atendeu e não olhava dependência nenhuma. Durante a integração do Kafka, isso deixou de ser um detalhe estético e virou um dano concreto.</p>
+
+  <p>O rider do MassTransit faultou no startup com <code>Unknown topic or partition</code> — o consumer subiu antes do tópico existir. O barramento não iniciou, e com ele o <code>ITopicProducer</code> deixou de ser resolvível pelo contêiner de DI. Resultado observado:</p>
+
+  <div class="flow">GET  /api/checkout/health   →  200 OK   { "message": "Checkout API Ativa" }
+POST /api/checkout/orders   →  500      ITopicProducer não resolvido</div>
+
+  <p>O Kestrel continuava aceitando conexões, então o processo estava “vivo”. O health check media exatamente isso — e nada além disso. E o YARP, balanceando em round-robin entre as duas instâncias do Checkout <strong>sem sondar nada</strong>, mandava metade do tráfego para uma instância que não conseguia atender.</p>
+
+  <div class="note note--accent">
+    <p class="note-label">A lição por trás do incidente</p>
+    <p>Um health check que sempre passa é pior que nenhum: ele não só deixa de detectar a falha, como <em>produz confiança falsa</em>. O painel fica verde, o balanceador continua entregando tráfego, e a evidência de que algo está errado tem que vir do cliente — que é o último lugar onde você quer descobrir.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>Três perguntas, três endpoints</h2>
+
+  <p>O erro estrutural do check anterior não era ele ser raso. Era ele tentar responder, com um número só, perguntas que têm consumidores diferentes e consequências diferentes.</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:22%">Endpoint</th><th style="width:31%">Pergunta</th><th style="width:24%">Quem consome</th><th>Consequência de reprovar</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono">/health/live</span></td>
+        <td>O processo está de pé?</td>
+        <td>Active health check do YARP</td>
+        <td>A instância sai do balanceamento</td>
+      </tr>
+      <tr>
+        <td><span class="mono">/health/ready</span></td>
+        <td>Consigo atender um request?</td>
+        <td>Orquestrador (readinessProbe)</td>
+        <td>O pod para de receber tráfego</td>
+      </tr>
+      <tr>
+        <td><span class="mono">/health/dependencies</span></td>
+        <td>Tem dependência quebrada?</td>
+        <td>Monitoração e alarme</td>
+        <td><strong>Nenhuma</strong> — só sinaliza</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>A coluna que importa é a última. <strong>Reprovar em <code>live</code> ou <code>ready</code> tira capacidade de atendimento do ar.</strong> Reprovar em <code>dependencies</code> acende uma luz. São ações de custo radicalmente diferente, e é por isso que o mesmo check não pode alimentar as três.</p>
+
+  <h3>Liveness não roda check nenhum</h3>
+
+  <p>A implementação de <code>/health/live</code> é deliberadamente vazia:</p>
+
+<pre><code>app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ =&gt; false,                                  // nenhum check roda
+    ResponseWriter = (ctx, _) =&gt; ctx.Response.WriteAsync("OK")
+}).AllowAnonymous();</code></pre>
+
+  <p><code>Predicate = _ =&gt; false</code> filtra <em>todos</em> os checks registrados. O endpoint responde <code>200</code> pelo simples fato de o pipeline HTTP ter conseguido processar a requisição — que é exatamente a definição de liveness. Se o processo travou, deadlockou ou morreu, não há resposta; qualquer outra coisa é ruído.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>O critério de gating <span class="core">núcleo</span></h2>
+
+  <p class="lede">Esta é a parte que não está na documentação da Microsoft, e a que decide se o trabalho todo ajuda ou atrapalha: <strong>o que entra em <code>ready</code>?</strong></p>
+
+  <p>A resposta intuitiva — “tudo de que o serviço depende” — está errada, e erra na direção mais cara. O critério correto é mais estreito:</p>
+
+  <div class="note">
+    <p class="note-label">Critério</p>
+    <p>Em <code>/health/ready</code> entra <strong>apenas o que impede atender uma requisição HTTP</strong>. Todo o resto vai para <code>/health/dependencies</code>, que devolve <code>503</code> para sinalizar sem gate nenhum.</p>
+  </div>
+
+  <p>E o teste para aplicá-lo não é conceitual, é mecânico: <strong>rastreie a dependência até o código que a usa.</strong> Se ela só aparece em consumer, worker ou job, ela não é dependência de atendimento.</p>
+
+  <h3>O caso do Redis no Payment</h3>
+
+  <p>A primeira versão desta implementação colocou o Redis do Payment em <code>ready</code> com <code>failureStatus: Unhealthy</code>. Parecia rigoroso. Estava errado, e o rastreamento mostra por quê:</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:38%">Onde o Redis aparece</th><th style="width:22%">Caminho</th><th>Efeito se o Redis cair</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono">WebhookController.cs</span><br>injeta apenas <code>ITopicProducer</code></td>
+        <td>HTTP</td>
+        <td><strong>Nenhum.</strong> O webhook não toca no Redis</td>
+      </tr>
+      <tr>
+        <td><span class="mono">OrderCreatedConsumer.cs:27</span><br><code>StringSetAsync(…, When.NotExists)</code></td>
+        <td>Assíncrono</td>
+        <td>Chave de idempotência falha, consumo trava</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>Nenhum endpoint HTTP do Payment usa Redis.</strong> Colocá-lo em <code>ready</code> significaria: com o Redis fora, a API responde “não me mande tráfego” — tirando de serviço um webhook que está funcionando perfeitamente. Uma falha de cache viraria uma queda de atendimento, por decisão nossa.</p>
+
+  <p>Havia ainda uma contradição interna no código, e ela é o melhor sinal de que a tag estava errada:</p>
+
+<pre><code>options.AbortOnConnectFail = false;   // "Redis fora não impede a aplicação de subir"
+…
+tags: ["ready"]                       // "Redis fora significa que não estou pronta"</code></pre>
+
+  <p>As duas linhas declaram políticas opostas sobre a mesma dependência, no mesmo arquivo. O <code>AbortOnConnectFail = false</code> é uma afirmação explícita de que aquilo é <em>não essencial para operar</em> — e a tag <code>ready</code> a negava.</p>
+
+  <div class="note note--accent">
+    <p class="note-label">Heurística que sobrou disso</p>
+    <p>Quando duas configurações no mesmo componente declaram criticidades diferentes para a mesma dependência, uma das duas está errada. Vale conferir antes de aceitar a que parece mais cautelosa — “mais rigoroso” e “mais correto” não são sinônimos em disponibilidade.</p>
+  </div>
+
+  <p>O Kafka do mesmo serviço é o contra-exemplo que fecha a regra: o <code>WebhookController</code> produz o <code>PaymentApprovedEvent</code> <strong>dentro do <code>POST</code></strong>. Sem broker, o webhook não é atendido. Kafka gate a readiness do Payment; Redis não. Mesma severidade (<code>Unhealthy</code>), endpoints diferentes.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>Por que o YARP sonda liveness, e não readiness</h2>
+
+  <p>Configurar o active health check para sondar <code>/health/ready</code> parece a escolha mais segura. É a que produz o pior desfecho.</p>
+
+  <div class="flow">Kafka cai
+  ├─ sondando /health/ready   →  as DUAS instâncias do Checkout reprovam juntas
+  │                              cluster sem destino saudável
+  │                              Gateway devolve 503 para TODO o tráfego
+  │
+  └─ sondando /health/live    →  as duas continuam no balanceamento
+                                 atendem o que conseguem atender</div>
+
+  <p>Dependências compartilhadas reprovam <strong>em conjunto</strong>. Como toda instância de um cluster fala com o mesmo Kafka e o mesmo Mongo, sondar readiness converte qualquer degradação de infra em queda total do cluster — o balanceador remove todo mundo ao mesmo tempo. Sondar liveness mantém a única distinção que o balanceador consegue explorar de forma útil: <em>qual instância está morta e qual está viva</em>.</p>
+
+  <p>Há um segundo efeito, e ele é de custo:</p>
+
+  <div class="note">
+    <p class="note-label">Sondagem barata por construção</p>
+    <p>Como <code>/health/live</code> não roda check algum, <strong>as sondagens do YARP não produzem nenhuma mensagem Kafka</strong>. Verificado: o offset do <code>healthchecks-topic</code> ficou parado em <span class="num">7</span> durante todo o ciclo de sondagens. Se o probe apontasse para <code>ready</code>, cada intervalo de 10 s produziria uma mensagem por instância, indefinidamente.</p>
+  </div>
+
+  <h3>A configuração</h3>
+
+<pre><code>"checkout-cluster": {
+  "LoadBalancingPolicy": "RoundRobin",
+  "HealthCheck": {
+    "Active": {
+      "Enabled": true,
+      "Interval": "00:00:10",
+      "Timeout": "00:00:05",
+      "Policy": "ConsecutiveFailures",
+      "Path": "/health/live"
+    }
+  },
+  "Metadata": { "ConsecutiveFailuresHealthPolicy.Threshold": "3" }
+}</code></pre>
+
+  <p>O <code>Path</code> é concatenado ao <code>Address</code> de cada destino, então o probe vai para <code>http://localhost:5056/health/live</code> — direto no destino, sem passar por rota do gateway. Por isso os endpoints de health <strong>não precisam ser expostos publicamente</strong>, o que evita publicar qual dependência está fora.</p>
+
+  <p>O threshold 3 existe para que um blip isolado de rede não tire uma instância saudável do ar. O custo é a <strong>janela de detecção</strong>: 3 falhas × 10 s = até 30 s em que requisições ainda são roteadas para uma instância morta. Foi observado na prática — derrubando a instância 2, a primeira requisição tomou <code>502</code> e as cinco seguintes foram todas para a instância 1. É um trade-off consciente entre estabilidade e tempo de reação, não um defeito.</p>
+</section>
+
+<section class="pagebreak">
+  <h2>A armadilha do <code>MinimalFailureStatus</code> <span class="core">núcleo</span></h2>
+
+  <p class="lede">O MassTransit registra sozinho um health check do barramento. Tirá-lo do gate de readiness é desejável — um blip do broker não deve derrubar a prontidão do serviço. Mas <em>como</em> se faz isso decide se você mantém o sinal ou apaga o sinal.</p>
+
+  <p>Existem duas formas aparentemente equivalentes, e elas não são equivalentes:</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:30%">Mecanismo</th><th style="width:35%">O que faz</th><th>Efeito colateral</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Tag</strong><br><code>Tags.Add("dependencies")</code></td>
+        <td>O check não entra no <code>Predicate</code> de <code>/health/ready</code></td>
+        <td>Nenhum. O check continua reportando o estado real onde é consultado</td>
+      </tr>
+      <tr>
+        <td><strong>Teto de severidade</strong><br><code>MinimalFailureStatus&nbsp;=&nbsp;Degraded</code></td>
+        <td>Limita a severidade máxima que o check pode reportar</td>
+        <td><strong>O barramento nunca mais reporta <code>Unhealthy</code></strong>, em lugar nenhum</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>A documentação do MassTransit descreve o campo como “o <em>mínimo</em> <code>HealthStatus</code> que deve ser reportado quando o check falha”. A palavra confunde: como o enum é <code>Unhealthy = 0</code>, <code>Degraded = 1</code>, <code>Healthy = 2</code>, o “mínimo” em valor numérico é o <strong>teto em severidade</strong>. Fixar em <code>Degraded</code> significa que a falha mais grave possível passa a ser reportada como degradação.</p>
+
+  <p>Combinado com um <code>/health/dependencies</code> que mapeava <code>Unhealthy → 200</code>, o resultado era o pior possível:</p>
+
+  <div class="flow">rider faultado  →  masstransit reporta Unhealthy
+                →  teto rebaixa para Degraded
+                →  /health/dependencies mapeia Degraded para 200
+                →  nenhum status code muda em lugar nenhum</div>
+
+  <p>Ou seja: o mecanismo colocado para proteger a readiness acabaria apagando exatamente o sinal do cenário que motivou o trabalho inteiro — o rider faultado. E de forma silenciosa, porque tudo continua respondendo <code>200</code>.</p>
+
+  <div class="note">
+    <p class="note-label">A separação que resolve</p>
+    <p><strong>Escopo e severidade são eixos independentes.</strong> Para tirar um check do gate, use a <em>tag</em> — ela controla <em>onde</em> o check aparece. Para dizer quão grave é a falha, use <code>failureStatus</code> — ele controla <em>o quanto</em> ela pesa. Usar severidade para resolver um problema de escopo funciona por acidente e custa o sinal.</p>
+  </div>
+
+  <p>A configuração final não tem teto:</p>
+
+<pre><code>x.ConfigureHealthCheckOptions(options =&gt;
+{
+    options.Name = "masstransit";
+    options.Tags.Clear();            // remove as tags padrão
+    options.Tags.Add("dependencies");
+    // sem MinimalFailureStatus: a tag já mantém o bus fora do /health/ready
+});</code></pre>
+</section>
+
+<section class="pagebreak">
+  <h2>Kafka checado por duas vias</h2>
+
+  <p>O Kafka é a única dependência com dois checks, e não é redundância — eles detectam falhas diferentes.</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:26%">Check</th><th style="width:32%">Como verifica</th><th>Pega qual falha</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>kafka</code><br><span class="mono">HealthChecks.Kafka</span></td>
+        <td>Produz uma mensagem num tópico dedicado (<code>healthchecks-topic</code>)</td>
+        <td>Broker inacessível, rede, autenticação</td>
+      </tr>
+      <tr>
+        <td><code>masstransit</code><br><span class="mono">registrado pelo AddMassTransit</span></td>
+        <td>Reporta o estado de cada endpoint do barramento</td>
+        <td><strong>Consumer faultado com o broker de pé</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>O segundo caso é o modo de falha que realmente aconteceu, e o produce isolado <strong>não o detecta</strong>: o broker estava perfeitamente acessível — escrever nele funcionava — enquanto o consumer estava morto. Um check de escrita passa com folga nesse cenário.</p>
+
+  <p>A recíproca também foi observada: com o Kafka parado, o check <code>kafka</code> reprovou de imediato e o <code>masstransit</code> ainda reportava <code>Healthy</code>, porque o barramento só entra em estado faultado depois de esgotar sua própria lógica de reconexão. <strong>O rápido e o profundo são checks distintos.</strong></p>
+
+  <div class="note note--accent">
+    <p class="note-label">Detalhe de implementação que evita um susto</p>
+    <p>O <code>AddKafka</code> produz de verdade a cada consulta. Com o probe do YARP apontando para <code>/health/live</code>, isso só acontece em consulta manual ou por monitoração — mas vale ter consciência de que <code>/health/ready</code> e <code>/health/dependencies</code> <em>escrevem no broker</em>. Os timeouts foram apertados (<code>MessageTimeoutMs</code> e <code>SocketTimeoutMs</code> em 1500 ms, <code>MessageSendMaxRetries = 0</code>) para o check falhar rápido em vez de segurar a resposta.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>A matriz final</h2>
+
+  <p>Aplicando o critério serviço a serviço:</p>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:24%">Serviço</th><th style="width:30%">/health/ready</th><th style="width:28%">/health/dependencies</th><th>Por quê</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Checkout</strong> ×2</td>
+        <td><code>mongodb</code>, <code>kafka</code></td>
+        <td><code>masstransit</code></td>
+        <td>O <code>POST /orders</code> grava no Mongo e produz no Kafka</td>
+      </tr>
+      <tr>
+        <td><strong>Payment</strong></td>
+        <td><code>kafka</code></td>
+        <td><code>redis</code>, <code>masstransit</code></td>
+        <td>O webhook produz no Kafka; o Redis só serve ao consumer</td>
+      </tr>
+      <tr>
+        <td><strong>Inventory</strong><br><strong>Notification</strong></td>
+        <td>— vazio, sempre <code>200</code></td>
+        <td><code>kafka</code>, <code>masstransit</code></td>
+        <td>Consumidores puros: não há request a proteger</td>
+      </tr>
+      <tr>
+        <td><strong>Gateway</strong></td>
+        <td>—</td>
+        <td>—</td>
+        <td>Só <code>/health/live</code>: não tem infra própria</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>O <code>/health/ready</code> vazio do Inventory e do Notification é intencional e está comentado no código. Eles não atendem requisição de negócio — não existe dependência cuja ausência impeça “atender”. Um endpoint que sempre responde <code>200</code> parece inútil, e seria enganoso se ninguém soubesse disso; documentado, ele é o registro honesto de que <em>a resposta correta para esses serviços é vazia hoje</em>, e o lugar onde o banco de estoque entra amanhã.</p>
+
+  <h3>Duas notas de API dos pacotes 9.0.0</h3>
+
+  <ol class="findings">
+    <li><strong><code>AddMongoDb</code> não tem mais sobrecarga por connection string.</strong> A v9 resolve <code>IMongoClient</code> do DI via factory. Como o projeto registrava apenas o <code>IMongoDatabase</code>, foi preciso registrar também o client — o que, de quebra, faz o check inspecionar <em>a mesma conexão que a aplicação usa</em>.</li>
+    <li><strong>O <code>AddRedis</code> por connection string cria um multiplexer próprio.</strong> Isso significa checar uma conexão diferente da que a aplicação usa — especialmente perigoso com <code>AbortOnConnectFail = false</code>, em que o multiplexer da aplicação pode estar quebrado enquanto um recém-criado conecta sem problema. A sobrecarga <code>sp =&gt; sp.GetRequiredService&lt;IConnectionMultiplexer&gt;()</code> resolve, e ainda evita uma segunda conexão aberta à toa.</li>
+  </ol>
+
+  <div class="note">
+    <p class="note-label">Princípio geral</p>
+    <p>Um health check deve inspecionar <strong>o objeto de conexão que a aplicação realmente usa</strong>. Checar uma conexão paralela mede a saúde da infraestrutura, não a do serviço — e as duas divergem exatamente nos casos que interessam.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>O que foi medido</h2>
+
+  <p class="lede">Health check não verificado é health check não implementado — a falha dele é silenciosa por natureza. Cada cenário abaixo foi executado com a stack de pé.</p>
+
+  <h4>Estado saudável</h4>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:24%">Porta</th><th style="width:16%">live</th><th style="width:16%">ready</th><th style="width:16%">deps</th><th>Entries</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>5056 / 5057 Checkout</td><td class="num">200</td><td class="num">200</td><td class="num">200</td><td class="mono">ready: mongodb, kafka</td></tr>
+      <tr><td>5095 Payment</td><td class="num">200</td><td class="num">200</td><td class="num">200</td><td class="mono">ready: kafka · deps: masstransit, redis</td></tr>
+      <tr><td>5031 / 5080 consumidores</td><td class="num">200</td><td class="num">200</td><td class="num">200</td><td class="mono">deps: kafka, masstransit</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h4>Redis fora — o teste que valida o critério</h4>
+
+  <div class="flow">docker stop ecommerce-redis
+
+5095  live=200   ready=200   deps=503     redis: Unhealthy
+POST /api/payments/webhooks/stripe  →  200</div>
+
+  <p>Este é o resultado que prova a decisão: <strong>o webhook continua sendo atendido enquanto o alarme toca</strong>. Com o Redis em <code>ready</code>, o mesmo cenário produziria <code>503</code> e um orquestrador tiraria a API do ar sem necessidade.</p>
+
+  <h4>Kafka fora — assimetria correta entre serviços</h4>
+
+  <div class="scroll">
+  <table>
+    <thead>
+      <tr><th style="width:30%">Serviço</th><th style="width:16%">live</th><th style="width:16%">ready</th><th style="width:16%">deps</th><th>Leitura</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Checkout 5056 / 5057</td><td class="num">200</td><td class="num">503</td><td class="num">200</td><td>Não consegue atender <code>POST /orders</code></td></tr>
+      <tr><td>Payment 5095</td><td class="num">200</td><td class="num">503</td><td class="num">200</td><td>Não consegue atender o webhook</td></tr>
+      <tr><td>Inventory 5031</td><td class="num">200</td><td class="num">200</td><td class="num">503</td><td>Atende HTTP; o consumo é que parou</td></tr>
+      <tr><td>Notification 5080</td><td class="num">200</td><td class="num">200</td><td class="num">503</td><td>Idem</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><code>live=200</code> em todos os cenários de falha de dependência, sempre — que é o comportamento que impede o YARP de esvaziar o cluster. Tudo voltou a <code>200</code> sozinho após o <code>docker start</code>, sem reiniciar serviço.</p>
+
+  <h4>Balanceamento</h4>
+
+  <p>Com a instância 2 derrubada: a primeira requisição tomou <code>502</code> (dentro da janela de 30 s) e as cinco seguintes foram todas para a instância 1. Reiniciando, o round-robin voltou a alternar <span class="mono">5056 → 5057 → 5056 → 5057</span>. Antes do active health check, metade das requisições falharia indefinidamente.</p>
+
+  <div class="note">
+    <p class="note-label">Armadilha de ambiente que quase invalidou um teste</p>
+    <p>Um serviço <strong>MongoDB nativo do Windows</strong> escuta a 27017 nesta máquina e sombreia o contêiner. Consequência: <code>docker stop ecommerce-mongodb</code> não derruba o Mongo que a aplicação usa — o check continuava <code>Healthy</code>, e a conclusão fácil seria “o check está quebrado”. Ele não estava; estava certo. O teste válido foi subir uma instância descartável apontada para uma porta morta, que produziu <code>503</code> com <em>“A timeout occurred after 2011ms selecting a server”</em>. Antes de acusar a implementação, vale confirmar que o teste está medindo o que se pensa que está.</p>
+  </div>
+</section>
+
+<section class="pagebreak">
+  <h2>O que ficou de fora, e por quê</h2>
+
+  <p>Registrado de propósito: um documento que só lista acertos não serve como referência.</p>
+
+  <ol class="findings">
+    <li><strong>Não há DLQ nos topic endpoints.</strong> Com o Redis fora, o <code>StringSetAsync</code> lança, o <code>UseMessageRetry</code> exponencial tenta três vezes e desiste — e sem dead-letter o offset não avança, travando a partição do <code>order-created-topic</code>. O <code>deps=503</code> sinaliza corretamente, mas a recuperação ainda é manual. É a próxima lacuna real.</li>
+    <li><strong>A janela de detecção de 30 s é aceita, não resolvida.</strong> Requisições dentro dela ainda falham. Reduzir o intervalo encurta a janela ao custo de mais sondagens; reduzir o threshold aumenta a chance de um blip tirar uma instância saudável do ar.</li>
+    <li><strong>Cada pedido ainda gera dois <code>PaymentApprovedEvent</code></strong> — a aprovação automática no <code>OrderCreatedConsumer</code> e a do webhook. É anterior a este trabalho e não foi tocado aqui, mas explica o <code>LogWarning</code> de “não encontrado” logo após o <code>APPROVED</code> nos logs.</li>
+    <li><strong>Os endpoints não têm autenticação</strong> — só <code>AllowAnonymous()</code>, que hoje é inócuo por não haver autenticação configurada. Eles não são expostos pelo gateway, o que é a mitigação atual; num ambiente real, <code>/health/dependencies</code> revela topologia de infraestrutura e mereceria proteção.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Resumo em cinco frases</h2>
+
+  <ol class="findings">
+    <li>Um health check que sempre passa produz confiança falsa — é pior que não ter.</li>
+    <li>Em <code>ready</code> entra só o que impede atender um request; para descobrir isso, rastreie a dependência até o código que a usa.</li>
+    <li>O balanceador deve sondar liveness, porque dependência compartilhada reprova em conjunto e transforma degradação parcial em queda total.</li>
+    <li>Escopo se controla com <em>tag</em>, severidade com <em>failureStatus</em> — trocar um pelo outro apaga sinal silenciosamente.</li>
+    <li>O check tem que inspecionar a conexão que a aplicação usa, e a implementação só existe depois de você ter derrubado a dependência e visto o status mudar.</li>
+  </ol>
+</section>
+
+<p class="colophon">
+ECommerceSystem · Documento de engenharia sobre a implementação de health checks<br>
+Decisões tomadas e verificadas em runtime; medições reproduzidas com a stack local completa.<br>
+Ver também <em>Roadmap de Evolução</em> e a seção 5 do <code>README.md</code>.
+</p>
+
+</div>
+</body>
+</html>

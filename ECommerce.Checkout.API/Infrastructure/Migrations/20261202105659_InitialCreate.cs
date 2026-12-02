@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace ECommerce.Checkout.API.Data.Migrations
+namespace ECommerce.Checkout.API.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

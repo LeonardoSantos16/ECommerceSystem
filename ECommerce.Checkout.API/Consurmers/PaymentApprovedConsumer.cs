@@ -1,4 +1,4 @@
-﻿using ECommerce.Checkout.API.Data;
+﻿using ECommerce.Checkout.API.Infrastructure.Context;
 using Ecommerce.Contracts.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
