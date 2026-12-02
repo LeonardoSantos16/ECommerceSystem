@@ -1,6 +1,137 @@
-@ECommerce.Checkout.API_HostAddress = http://localhost:5056
+@Checkout = http://localhost:5056
+@Gateway = http://localhost:5000
+@CustomerId = 3f9a2c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f
 
-GET {{ECommerce.Checkout.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Criar pedido pelo Gateway (round-robin entre as duas instâncias)
+# Troque a Idempotency-Key para criar um pedido novo.
+# Reenviar com a mesma chave devolve o pedido original, sem criar outro.
+POST {{Gateway}}/api/checkout/orders
+Content-Type: application/json
+Idempotency-Key: pedido-exemplo-001
+
+{
+  "customerId": "{{CustomerId}}",
+  "shippingAddress": {
+    "zipCode": "01310-100",
+    "street": "Avenida Paulista",
+    "number": "1000",
+    "district": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP"
+  },
+  "items": [
+    {
+      "productId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
+      "productName": "Teclado mecânico",
+      "unitAmountInCents": 25000,
+      "quantity": 1
+    },
+    {
+      "productId": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f",
+      "productName": "Mouse sem fio",
+      "unitAmountInCents": 5000,
+      "quantity": 2
+    }
+  ]
+}
+
+### Criar pedido direto na instância 1 (sem Gateway)
+POST {{Checkout}}/api/checkout/orders
+Content-Type: application/json
+Idempotency-Key: pedido-exemplo-002
+
+{
+  "customerId": "{{CustomerId}}",
+  "shippingAddress": {
+    "zipCode": "20040-020",
+    "street": "Avenida Rio Branco",
+    "number": "156",
+    "district": "Centro",
+    "city": "Rio de Janeiro",
+    "state": "rj"
+  },
+  "items": [
+    {
+      "productId": "d3e4f5a6-b7c8-4d9e-8f1a-2b3c4d5e6f7a",
+      "productName": "Monitor 27\"",
+      "unitAmountInCents": 129900,
+      "quantity": 1
+    }
+  ]
+}
+
+### Sem Idempotency-Key -> 400
+POST {{Checkout}}/api/checkout/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{CustomerId}}",
+  "shippingAddress": {
+    "zipCode": "01310-100",
+    "street": "Avenida Paulista",
+    "number": "1000",
+    "district": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP"
+  },
+  "items": [
+    {
+      "productId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
+      "productName": "Teclado mecânico",
+      "unitAmountInCents": 25000,
+      "quantity": 1
+    }
+  ]
+}
+
+### Endereço inválido (CEP com 5 dígitos) -> 422
+POST {{Checkout}}/api/checkout/orders
+Content-Type: application/json
+Idempotency-Key: pedido-invalido-cep
+
+{
+  "customerId": "{{CustomerId}}",
+  "shippingAddress": {
+    "zipCode": "01310",
+    "street": "Avenida Paulista",
+    "number": "1000",
+    "district": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP"
+  },
+  "items": [
+    {
+      "productId": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
+      "productName": "Teclado mecânico",
+      "unitAmountInCents": 25000,
+      "quantity": 1
+    }
+  ]
+}
+
+### Pedido sem itens -> 422
+POST {{Checkout}}/api/checkout/orders
+Content-Type: application/json
+Idempotency-Key: pedido-invalido-sem-itens
+
+{
+  "customerId": "{{CustomerId}}",
+  "shippingAddress": {
+    "zipCode": "01310-100",
+    "street": "Avenida Paulista",
+    "number": "1000",
+    "district": "Bela Vista",
+    "city": "São Paulo",
+    "state": "SP"
+  },
+  "items": []
+}
+
+### Health checks da instância 1
+GET {{Checkout}}/health/live
 
 ###
+GET {{Checkout}}/health/ready
+
+###
+GET {{Checkout}}/health/dependencies
