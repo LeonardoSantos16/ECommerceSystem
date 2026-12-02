@@ -10,7 +10,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Npgsql;
 using Serilog;
 using static ECommerce.Checkout.API.DTOs.Contracts;
-
 SerilogExtensions.CreateBootstrapLogger();
 
 try

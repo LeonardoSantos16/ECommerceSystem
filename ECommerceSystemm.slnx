@@ -2,6 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="docker-compose.yml" />
   </Folder>
+  <Project Path="Ecommerce.BuildingBlocks.Domain/Ecommerce.BuildingBlocks.Domain.csproj" Id="8b22bed1-7bc5-4c3e-8ce9-15442558b5e2" />
   <Project Path="ECommerce.Checkout.API/ECommerce.Checkout.API.csproj" Id="6e8700c6-fc2d-4431-9d18-d20869cbfb61" />
   <Project Path="ECommerce.Checkout.API/ECommerce.Checkout.API.Instancia2.csproj" />
   <Project Path="Ecommerce.Contracts/Ecommerce.Contracts.csproj" Id="79ef33f7-2b18-4128-aa81-6e370707efd9" />

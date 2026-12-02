@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Domain\Order\" />
     <Folder Include="Infrastructure\Persistence\" />
   </ItemGroup>
 
