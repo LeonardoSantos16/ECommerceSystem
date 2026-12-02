@@ -26,10 +26,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Ecommerce.Contracts\Ecommerce.Contracts.csproj" />
     <ProjectReference Include="..\Ecommerce.SharedKernel\Ecommerce.SharedKernel.csproj" />
+    <ProjectReference Include="..\Ecommerce.BuildingBlocks.Domain\Ecommerce.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Domain\Order\" />
     <Folder Include="Infrastructure\Persistence\" />
   </ItemGroup>
 
