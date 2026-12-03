@@ -39,7 +39,7 @@ namespace ECommerce.Payment.API.Controllers
                     ApprovedAt = DateTime.UtcNow
                 });
 
-                return Ok(new {Message = "Webhook recebido e processado com sucesso" });
+                return Ok(new { Message = "Webhook recebido e processado com sucesso" });
             }
 
             _logger.LogWarning("Evento ignorado ou não tratado: {EventType}", payload.EventType);

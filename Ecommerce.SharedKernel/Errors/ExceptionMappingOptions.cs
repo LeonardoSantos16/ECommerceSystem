@@ -9,7 +9,7 @@ public sealed class ExceptionMappingOptions
 
     public bool IncludeExceptionMessage { get; set; }
 
-  
+
     public ExceptionMappingOptions Map<TException>(int status, string title)
         where TException : Exception
         => Map(exception => exception is TException ? new ExceptionMapping(status, title) : null);
